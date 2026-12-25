@@ -1,0 +1,52 @@
+name: Build AETHEL v0.4 (PS2 ELF)
+
+on:
+  push:
+    paths:
+      - "AETHEL_v0_4.zip"
+      - ".github/workflows/build-aethel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build with PS2SDK
+        run: |
+          set -euxo pipefail
+          test -f AETHEL_v0_4.zip
+          mkdir -p build-src
+          unzip -q AETHEL_v0_4.zip -d build-src
+          MAKEFILE="$(find build-src -type f -name Makefile -print -quit)"
+          if [ -z "$MAKEFILE" ]; then
+            echo "No Makefile found in AETHEL_v0_4.zip"
+            find build-src -maxdepth 4 -type f | sort | head -300
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$MAKEFILE")"
+          echo "Project directory: $PROJECT_DIR"
+          find "$PROJECT_DIR" -type f \( -iname '*.elf' -o -iname '*.irx' \) -delete
+          docker pull ps2dev/ps2dev:latest
+          docker run --rm \
+            -v "$PWD:/workspace" \
+            -w "/workspace/$PROJECT_DIR" \
+            ps2dev/ps2dev:latest \
+            bash -lc 'set -eux; export PS2DEV=${PS2DEV:-/opt/ps2dev}; export PS2SDK=${PS2SDK:-$PS2DEV/ps2sdk}; export PATH="$PS2DEV/bin:$PS2SDK/bin:$PATH"; make clean || true; make'
+          mkdir -p build-output
+          find "$PROJECT_DIR" -type f -iname '*.elf' -exec cp {} build-output/AETHEL_v0.4.ELF \;
+          test -s build-output/AETHEL_v0.4.ELF
+          sha256sum build-output/AETHEL_v0.4.ELF | tee build-output/SHA256.txt
+          ls -lh build-output
+
+      - name: Upload compiled ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: AETHEL-v0.4-PS2-ELF
+          path: build-output/
+          if-no-files-found: error
