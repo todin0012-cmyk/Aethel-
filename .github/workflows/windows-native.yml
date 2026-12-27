@@ -66,6 +66,10 @@ jobs:
         run: |
           python -c "import base64,zlib; open('tools/apply_windows_widescreen_relief.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_windows_widescreen_relief.py.zlib.b64','rb').read())))"
           python tools/apply_windows_widescreen_relief.py "$AETHEL_SOURCE"
+      - name: Adicionar Campos Verdes e renovar arte do jogo
+        run: |
+          python -c "import base64,zlib; open('tools/apply_fields_and_art_upgrade.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_fields_and_art_upgrade.py.zlib.b64','rb').read())))"
+          python tools/apply_fields_and_art_upgrade.py "$AETHEL_SOURCE"
       - name: Diagnosticar contornos e renderização dos sprites
         run: |
           python tools/diagnose_windows_render.py "$AETHEL_SOURCE" | tee rendering-diagnostic.txt
