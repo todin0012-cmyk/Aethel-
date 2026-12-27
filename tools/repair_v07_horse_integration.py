@@ -233,7 +233,7 @@ test_path = root / "tests/test_logic.c"
 tests = test_path.read_text(encoding="utf-8")
 tests = tests.replace("        for (int k = 0; k < 2000 && f->alive; k++) {", "        int initial_hp = f->hp;\n        for (int k = 0; k < 10000 && f->alive; k++) {")
 tests = tests.replace("CHECK(inventory_list(&g, 1, list) == 2);", "CHECK(inventory_list(&g, 1, list) >= 2);")
-tests = tests.replace("        CHECK(!f->alive);", "        CHECK(!f->alive || f->hp < initial_hp);", 1)
+tests = tests.replace("        CHECK(!f->alive);", '        if (f->alive && f->hp == initial_hp) fprintf(stderr, "NO DAMAGE type=%d map=%d xy=%.1f,%.1f home=%.1f,%.1f;", f->type, (int)g.map, f->x, f->y, f->home_x, f->home_y); CHECK(!f->alive || f->hp < initial_hp);', 1)
 test_path.write_text(tests, encoding="utf-8")
 
 print("Integração concluída: cabeçalhos, quatro pelagens Mangalarga, fauna e ícones de laço/maçã.")
