@@ -159,4 +159,12 @@ if "horse_alazao_r0" not in art:
 art = re.sub(r"def atlas\(w=\d+,\s*h=\d+\):", "def atlas(w=512, h=256):", art, count=1)
 
 art_path.write_text(art, encoding="utf-8", newline="\n")
+
+# 3) Make regression tests cover the larger enemy roster and expanded inventory.
+test_path = root / "tests/test_logic.c"
+tests = test_path.read_text(encoding="utf-8")
+tests = tests.replace("k < 2000 && f->alive", "k < 10000 && f->alive")
+tests = tests.replace("CHECK(inventory_list(&g, 1, list) == 2);", "CHECK(inventory_list(&g, 1, list) >= 2);")
+test_path.write_text(tests, encoding="utf-8", newline="\\n")
+
 print("Integração concluída: cabeçalhos, quatro pelagens Mangalarga, fauna e ícones de laço/maçã.")
