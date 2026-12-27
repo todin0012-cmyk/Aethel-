@@ -165,6 +165,6 @@ test_path = root / "tests/test_logic.c"
 tests = test_path.read_text(encoding="utf-8")
 tests = tests.replace("k < 2000 && f->alive", "k < 10000 && f->alive")
 tests = tests.replace("CHECK(inventory_list(&g, 1, list) == 2);", "CHECK(inventory_list(&g, 1, list) >= 2);")
-test_path.write_text(tests, encoding="utf-8", newline="\\n")
+test_path.write_text(tests, encoding="utf-8")
 
 print("Integração concluída: cabeçalhos, quatro pelagens Mangalarga, fauna e ícones de laço/maçã.")
