@@ -1,0 +1,50 @@
+name: Build AETHEL nativo para Windows
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'AETHEL*.zip'
+      - '.github/workflows/windows-native.yml'
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            unzip
+            p7zip
+      - name: Extrair o projeto AETHEL v0.6
+        run: |
+          archive=$(find . -maxdepth 1 -iname 'AETHEL*.zip' | sort -V | tail -n 1)
+          test -n "$archive" || { echo "ZIP AETHEL não encontrado na raiz"; exit 1; }
+          unzip -q "$archive" -d _source
+          project=$(find _source -name CMakeLists.txt -not -path '*/build/*' | head -n 1)
+          test -n "$project" || { echo "CMakeLists.txt do port Windows não encontrado"; exit 1; }
+          echo "AETHEL_SOURCE=$(dirname "$project")" >> "$GITHUB_ENV"
+      - name: Compilar EXE nativo
+        run: |
+          cmake -S "$AETHEL_SOURCE" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          mkdir -p pacote
+          cp build/dist/AETHEL.exe pacote/
+          cp /ucrt64/bin/SDL2.dll pacote/
+          cp "$AETHEL_SOURCE/README-WINDOWS.txt" pacote/LEIA-ME.txt
+          7z a AETHEL-Windows-v0.6.zip pacote/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AETHEL-Windows-v0.6
+          path: AETHEL-Windows-v0.6.zip
+          if-no-files-found: error
