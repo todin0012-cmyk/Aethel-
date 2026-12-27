@@ -124,16 +124,19 @@ if "def horse_coat(" not in art:
         raise SystemExit("Não encontrei def slash(f) no gerador de sprites")
     art = art.replace(anchor, horse_art + "\n\n" + anchor, 1)
 
-# Extend the icon roster without changing the legacy weapon art.
-m = re.search(r"^ICONS\s*=\s*(\[.*\])\s*$", art, re.M)
-if m:
-    icons = ast.literal_eval(m.group(1))
-    for name in ("lasso", "apple"):
-        if name not in icons:
-            icons.append(name)
-    art = art[:m.start(1)] + repr(icons) + art[m.end(1):]
+# Extend the icon roster without evaluating legacy list comprehensions.
+lines = art.splitlines()
+for i, line in enumerate(lines):
+    if line.startswith("ICONS ="):
+        if '"lasso"' not in line and '"apple"' not in line:
+            if '"saddle"' in line:
+                lines[i] = line.replace('"saddle"', '"saddle", "lasso", "apple"', 1)
+            else:
+                raise SystemExit("A lista ICONS não tem a entrada saddle esperada")
+        break
 else:
     raise SystemExit("Não encontrei a lista ICONS no gerador")
+art = "\n".join(lines) + "\n"
 
 # Add new sprites after the legacy enemy/art roster; preserve all pre-existing improved sprites.
 sprite_add = r'''
