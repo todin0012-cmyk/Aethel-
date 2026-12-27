@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: pc-hud-v08
-          persist-credentials: false
+          persist-credentials: true
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -57,10 +57,9 @@ jobs:
         run: |
           set -euxo pipefail
           python tools/export_v08_audit.py "$AETHEL_SOURCE"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add v08-audit-snapshot.txt
-          git commit -m "Export patched AETHEL source for v0.8 implementation"
-          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:pc-hud-v08
-        env:
-          GH_TOKEN: ${{ github.token }}
+          gitexe="/c/Program Files/Git/cmd/git.exe"
+          "$gitexe" config user.name "github-actions[bot]"
+          "$gitexe" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          "$gitexe" add v08-audit-snapshot.txt
+          "$gitexe" commit -m "Export patched AETHEL source for v0.8 implementation"
+          "$gitexe" push origin HEAD:pc-hud-v08
