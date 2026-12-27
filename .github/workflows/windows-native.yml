@@ -27,6 +27,7 @@ jobs:
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-pillow
             unzip
             p7zip
       - name: Extrair e localizar o port Windows
