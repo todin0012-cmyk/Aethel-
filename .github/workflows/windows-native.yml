@@ -59,6 +59,8 @@ jobs:
         run: |
           python -c "import base64,zlib; open('tools/apply_windows_pc_patch.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_windows_pc_patch.py.zlib.b64','rb').read())))"
           python tools/apply_windows_pc_patch.py "$AETHEL_SOURCE"
+      - name: Corrigir transparência e alpha dos sprites
+        run: python tools/fix_windows_sprite_render.py "$AETHEL_SOURCE"
       - name: Diagnosticar contornos e renderização dos sprites
         run: |
           python tools/diagnose_windows_render.py "$AETHEL_SOURCE" | tee rendering-diagnostic.txt
