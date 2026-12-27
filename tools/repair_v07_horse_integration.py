@@ -162,6 +162,71 @@ if "horse_alazao_r0" not in art:
 art = re.sub(r"def atlas\(w=\d+,\s*h=\d+\):", "def atlas(w=512, h=256):", art, count=1)
 
 art_path.write_text(art, encoding="utf-8", newline="\n")
+# 2b) Add the horse taming overlay without replacing the restored PC HUD.
+hud_path = root / "src/interface/hud.c"
+hud = hud_path.read_text(encoding="utf-8")
+taming_hud = r'''
+static void hud_taming(const Game *g)
+{
+    int w = 316, x = (gfx_screen_w() - w) / 2, y = gfx_screen_h() - 126;
+    const WildHorse *h = (g->tame_index >= 0 && g->tame_index < g->horse_count) ? &g->horses[g->tame_index] : 0;
+    ui_panel(x, y, w, 92);
+    text_plain(x + 16, y + 11, 1, 0x9a3a18, g->taming == 1 ? "Doma do Mangalarga" : "Cavalo conquistado");
+    if (g->taming == 1) {
+        text_plain(x + 16, y + 30, 1, UI_INK, g->tame_pull > 0 ? "Segure U + ESQUERDA para equilibrar" : "Segure U + DIREITA para equilibrar");
+        text_plain(x + 16, y + 48, 1, UI_MUTED, "Aperte J no pulso para acalmar");
+        text_plain(x + 16, y + 66, 1, UI_INK, "Confianca");
+        bar(x + 94, y + 69, 202, (int)g->tame_progress, 100, 0x4c9b46);
+        if (h && g->tame_struggle > 58.0f)
+            text_plain(x + 16, y + 80, 1, 0xb04030, "Atenção: ele está resistindo!");
+    } else {
+        text_plain(x + 16, y + 38, 1, UI_INK, "Aproxime-se e pressione J para colocar a sela");
+        text_plain(x + 16, y + 61, 1, UI_MUTED, "Seu primeiro Mangalarga Marchador");
+    }
+}
+'''
+if "static void hud_taming(" not in hud:
+    anchor = "static void hud_prompt(const Game *g)"
+    if anchor not in hud:
+        raise SystemExit("Não encontrei hud_prompt()")
+    hud = hud.replace(anchor, taming_hud + "\n" + anchor, 1)
+
+start = hud.find("static void hud_prompt(const Game *g)")
+end = hud.find("\nstatic void hud_toast", start)
+if start < 0 or end < 0:
+    raise SystemExit("Não localizei hud_prompt()")
+chunk = hud[start:end]
+if "if (g->taming)" not in chunk:
+    marker = "Target t = game_target(g);"
+    if marker not in chunk:
+        raise SystemExit("Não encontrei a inicialização do alvo do HUD")
+    chunk = chunk.replace(marker, marker + "\n    if (g->taming) { hud_taming(g); return; }", 1)
+chunk = chunk.replace("else\n        return;", """else if (g->map == MAP_FIELDS && g->has_lasso && horse_nearest_target(g, 98.0f) >= 0)
+        snprintf(line, sizeof line, "O  Laçar Mangalarga");
+    else if (g->map == MAP_FIELDS && g->has_lasso)
+        snprintf(line, sizeof line, "Observe o cavalo e aproxime-se com calma");
+    else
+        return;""", 1)
+chunk = chunk.replace("char line[64];", "char line[80];", 1)
+hud = hud[:start] + chunk + hud[end:]
+
+hud = hud.replace("const Weapon *wp = &WEAPONS[it->id];",
+                  "const Weapon *wp = (it->kind == ITEM_EQUIP || it->kind == ITEM_BUY || it->kind == ITEM_CRAFT) ? &WEAPONS[it->id] : 0;")
+hud = re.sub(r"case ITEM_HORSE:.*?break;", 'case ITEM_HORSE: snprintf(line, sizeof line, "Montaria: conquiste nos Grandes Campos"); break;\\n        case ITEM_FEED: snprintf(line, sizeof line, "Maçã para cavalo  $%d", it->price); break;', hud, count=1)
+hud_path.write_text(hud, encoding="utf-8")
+
+# 2c) Map controller analog triggers to the L2/R2 game bits.
+input_path = root / "src/input/input_sdl.c"
+inp = input_path.read_text(encoding="utf-8")
+trigger_anchor = "if (SDL_GameControllerGetButton(c, map[i].sdl)) p->held |= map[i].ps;"
+if "SDL_CONTROLLER_AXIS_TRIGGERLEFT" not in inp:
+    if trigger_anchor not in inp:
+        raise SystemExit("Não encontrei o mapeamento dos botões SDL")
+    inp = inp.replace(trigger_anchor, trigger_anchor + """
+        if (SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > 12000) p->held |= BTN_L2;
+        if (SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > 12000) p->held |= BTN_R2;""", 1)
+input_path.write_text(inp, encoding="utf-8")
+
 
 # 3) Make regression tests cover the larger enemy roster and expanded inventory.
 test_path = root / "tests/test_logic.c"
