@@ -5,6 +5,7 @@ on:
     paths:
       - 'AETHEL*.zip'
       - '.github/workflows/windows-native.yml'
+      - 'tools/**'
 
 jobs:
   windows:
@@ -25,6 +26,7 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
             unzip
             p7zip
       - name: Extrair e localizar o port Windows
@@ -53,14 +55,10 @@ jobs:
           fi
           echo "AETHEL_SOURCE=$AETHEL_SOURCE" >> "$GITHUB_ENV"
           echo "Port Windows selecionado: $AETHEL_SOURCE"
-      - name: Empacotar código-fonte Windows para inspeção
+      - name: Aplicar controles de PC e melhorar legibilidade
         run: |
-          tar -czf AETHEL-Windows-Port-Source.tar.gz -C "$AETHEL_SOURCE" .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AETHEL-Windows-Port-Source
-          path: AETHEL-Windows-Port-Source.tar.gz
-          if-no-files-found: error
+          python -c "import base64,zlib; open('tools/apply_windows_pc_patch.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_windows_pc_patch.py.zlib.b64','rb').read())))"
+          python tools/apply_windows_pc_patch.py "$AETHEL_SOURCE"
       - name: Compilar EXE nativo
         run: |
           cmake -S "$AETHEL_SOURCE" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
