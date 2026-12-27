@@ -90,6 +90,11 @@ jobs:
           fi
           find "$AETHEL_SOURCE" -name '*.rej' -print
 
+      - name: Reparar declarações sobrepostas dos sistemas de cavalos
+        run: |
+          set -euxo pipefail
+          python tools/repair_v07_horse_integration.py "$AETHEL_SOURCE"
+
       - name: Regenerar mapas, tiles e atlas depois de todas as alterações
         run: |
           set -euxo pipefail
