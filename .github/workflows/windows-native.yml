@@ -70,6 +70,8 @@ jobs:
         run: |
           python -c "import base64,zlib; open('tools/apply_fields_and_art_upgrade.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_fields_and_art_upgrade.py.zlib.b64','rb').read())))"
           python tools/apply_fields_and_art_upgrade.py "$AETHEL_SOURCE"
+      - name: Alinhar ícones das armas e regenerar assets
+        run: python tools/fix_weapon_icon_mapping.py "$AETHEL_SOURCE"
       - name: Diagnosticar contornos e renderização dos sprites
         run: |
           python tools/diagnose_windows_render.py "$AETHEL_SOURCE" | tee rendering-diagnostic.txt
