@@ -29,11 +29,7 @@ jobs:
           test -f "$PROJECT_DIR/src/graphics/gfx_ps2.c"
           test -f "$PROJECT_DIR/src/input/pad_ps2.c"
           echo "Validated native PS2 source in $PROJECT_DIR"
-          echo "=== Makefile ==="
           sed -n '1,240p' "$PROJECT_DIR/Makefile"
-          echo "=== PS2 source files ==="
-          find "$PROJECT_DIR/src" -type f | sort
-          # Remove any ELF bundled in the archive so only a fresh build can pass.
           find "$PROJECT_DIR" -type f -iname '*.elf' -delete
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
@@ -47,11 +43,16 @@ jobs:
             -w /src \
             ps2dev/ps2dev:latest \
             sh -lc 'set -eux;
+              echo "PS2DEV before setup: ${PS2DEV:-unset}";
               export PS2DEV="${PS2DEV:-/usr/local/ps2dev}";
               export PS2SDK="${PS2SDK:-$PS2DEV/ps2sdk}";
-              export PATH="$PS2DEV/bin:$PS2SDK/bin:$PATH";
+              export GSKIT="${GSKIT:-$PS2DEV/gsKit}";
+              export PATH="$PS2DEV/ee/bin:$PS2DEV/bin:$PS2SDK/bin:$PATH";
+              echo "PS2DEV=$PS2DEV PS2SDK=$PS2SDK GSKIT=$GSKIT";
+              find "$PS2DEV" -maxdepth 4 -type f -name "mips64r5900el-ps2-elf-gcc" -print;
               command -v mips64r5900el-ps2-elf-gcc;
               command -v make;
+              test -d "$GSKIT/include";
               make clean;
               make'
           ELF="$(find "$PROJECT_DIR" -type f -iname '*.elf' -print -quit)"
