@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - 'AETHEL*.zip'
-      - '.github/workflows/windows-native.yml'
 
 jobs:
   windows:
