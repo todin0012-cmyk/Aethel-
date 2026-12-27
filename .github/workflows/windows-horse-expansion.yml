@@ -1,0 +1,95 @@
+name: Build AETHEL Windows v0.6 — Grandes Campos e Cavalos
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - pc-horse-expansion
+    paths:
+      - 'tools/pc_horse_expansion.patch.xz.b64'
+      - '.github/workflows/windows-horse-expansion.yml'
+      - 'AETHEL_v0.6_Windows_Port.zip'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-sdl3
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-pillow
+            make
+            patch
+            unzip
+            p7zip
+
+      - name: Extrair a base AETHEL v0.6 para PC
+        run: |
+          set -euxo pipefail
+          test -f AETHEL_v0.6_Windows_Port.zip
+          mkdir -p _source
+          unzip -q AETHEL_v0.6_Windows_Port.zip -d _source
+          AETHEL_SOURCE="$(find _source -type f -name CMakeLists.txt -not -path '*/build/*' -not -path '*/tools/teste_emulador/*' | while read f; do d="$(dirname "$f")"; if [ -f "$d/README-WINDOWS.txt" ]; then echo "$d"; break; fi; done)"
+          test -n "$AETHEL_SOURCE"
+          echo "AETHEL_SOURCE=$AETHEL_SOURCE" >> "$GITHUB_ENV"
+          echo "Base encontrada: $AETHEL_SOURCE"
+
+      - name: Aplicar expansão Grandes Campos e cavalos selvagens
+        run: |
+          set -euxo pipefail
+          python -c "import base64,lzma; open('aethel_pc_horse.patch','wb').write(lzma.decompress(base64.b64decode(open('tools/pc_horse_expansion.patch.xz.b64','rb').read())))"
+          patch --batch --forward --fuzz=0 -p1 -d "$AETHEL_SOURCE" < aethel_pc_horse.patch
+          echo "Patch de expansão aplicado."
+
+      - name: Regenerar mapas e atlas originais
+        run: |
+          set -euxo pipefail
+          python "$AETHEL_SOURCE/tools/mapas.py"
+          python "$AETHEL_SOURCE/tools/assets.py"
+
+      - name: Executar testes de lógica
+        run: |
+          set -euxo pipefail
+          make -C "$AETHEL_SOURCE/tests" clean run
+
+      - name: Compilar executável nativo
+        run: |
+          set -euxo pipefail
+          cmake -S "$AETHEL_SOURCE" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          test -s build/dist/AETHEL.exe
+          mkdir -p pacote
+          cp build/dist/AETHEL.exe pacote/
+          cp /ucrt64/bin/SDL2.dll pacote/
+          cp /ucrt64/bin/SDL3.dll pacote/
+          cp /ucrt64/bin/libiconv-2.dll pacote/
+          cp "$AETHEL_SOURCE/README-WINDOWS.txt" pacote/LEIA-ME.txt
+          sha256sum pacote/AETHEL.exe | tee pacote/SHA256.txt
+          printf '\nMantenha AETHEL.exe, SDL2.dll, SDL3.dll e libiconv-2.dll juntos na mesma pasta.\n' >> pacote/LEIA-ME.txt
+          7z a AETHEL-Windows-v0.6-Grandes-Campos-Cavalos.zip pacote/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AETHEL-Windows-v0.6-Grandes-Campos-Cavalos
+          path: |
+            AETHEL-Windows-v0.6-Grandes-Campos-Cavalos.zip
+            pacote/AETHEL.exe
+            pacote/SHA256.txt
+          if-no-files-found: error
