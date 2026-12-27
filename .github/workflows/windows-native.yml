@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'AETHEL*.zip'
+      - '.github/workflows/windows-native.yml'
 
 jobs:
   windows:
@@ -25,18 +26,37 @@ jobs:
             mingw-w64-ucrt-x86_64-pkgconf
             unzip
             p7zip
-      - name: Extrair o projeto AETHEL v0.6
+      - name: Extrair e localizar o port Windows
         run: |
-          archive=$(find . -maxdepth 1 -iname 'AETHEL*.zip' | sort -V | tail -n 1)
-          test -n "$archive" || { echo "ZIP AETHEL não encontrado na raiz"; exit 1; }
+          archive="AETHEL_v0.6_Windows_Port.zip"
+          test -f "$archive" || { echo "::error::Não encontrei $archive na raiz do repositório"; exit 1; }
           unzip -q "$archive" -d _source
-          project=$(find _source -name CMakeLists.txt -not -path '*/build/*' | head -n 1)
-          test -n "$project" || { echo "CMakeLists.txt do port Windows não encontrado"; exit 1; }
-          echo "AETHEL_SOURCE=$(dirname "$project")" >> "$GITHUB_ENV"
+          # Só aceitar um projeto Windows completo. Não usar CMakeLists de ferramentas
+          # de teste/emulador nem projetos auxiliares do pacote PS2.
+          candidates=$(find _source -type f -name CMakeLists.txt -not -path '*/build/*' -not -path '*/tools/teste_emulador/*')
+          AETHEL_SOURCE=""
+          while IFS= read -r cmake_file; do
+            dir=$(dirname "$cmake_file")
+            if [ -f "$dir/README-WINDOWS.txt" ]; then
+              AETHEL_SOURCE="$dir"
+              break
+            fi
+          done <<EOF
+          $candidates
+          EOF
+          if [ -z "$AETHEL_SOURCE" ]; then
+            echo "::error::O ZIP não contém um port Windows completo: preciso encontrar CMakeLists.txt e README-WINDOWS.txt na mesma pasta. O CMakeLists de tools/teste_emulador foi descartado por ser uma ferramenta auxiliar."
+            echo "CMakeLists encontrados no pacote:"
+            printf '%s\n' "$candidates"
+            exit 1
+          fi
+          echo "AETHEL_SOURCE=$AETHEL_SOURCE" >> "$GITHUB_ENV"
+          echo "Port Windows selecionado: $AETHEL_SOURCE"
       - name: Compilar EXE nativo
         run: |
           cmake -S "$AETHEL_SOURCE" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build --parallel
+          test -f build/dist/AETHEL.exe || { echo "::error::A compilação terminou sem gerar build/dist/AETHEL.exe"; exit 1; }
           mkdir -p pacote
           cp build/dist/AETHEL.exe pacote/
           cp /ucrt64/bin/SDL2.dll pacote/
