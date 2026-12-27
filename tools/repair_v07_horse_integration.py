@@ -228,6 +228,21 @@ if "SDL_CONTROLLER_AXIS_TRIGGERLEFT" not in inp:
 input_path.write_text(inp, encoding="utf-8")
 
 
+# 2d) Move the added field goblin off the obstructed border tile.
+maps_path = root / "tools/mapas.py"
+maps = maps_path.read_text(encoding="utf-8")
+spawn_loop = "    for t, x, y in foes:"
+if "foes[i] = (t, 68, 32)" not in maps:
+    pos = maps.find(spawn_loop)
+    if pos < 0:
+        raise SystemExit("Não encontrei o bloco de limpeza dos spawns no gerador")
+    relocation = """    for i, (t, x, y) in enumerate(foes):
+        if t == "FOE_GOBLIN" and (x, y) == (62, 30):
+            foes[i] = (t, 68, 32)
+"""
+    maps = maps[:pos] + relocation + maps[pos:]
+    maps_path.write_text(maps, encoding="utf-8")
+
 # 3) Make regression tests cover the larger enemy roster and expanded inventory.
 test_path = root / "tests/test_logic.c"
 tests = test_path.read_text(encoding="utf-8")
