@@ -1,4 +1,4 @@
-name: Build AETHEL Windows v0.6 — Grandes Campos e Cavalos
+name: Build AETHEL Windows v0.7 — pacote completo
 
 on:
   workflow_dispatch:
@@ -9,6 +9,7 @@ on:
       - 'tools/pc_horse_expansion.patch.xz.b64'
       - '.github/workflows/windows-horse-expansion.yml'
       - 'AETHEL_v0.6_Windows_Port.zip'
+      - 'tools/**'
 
 permissions:
   contents: read
@@ -40,7 +41,7 @@ jobs:
             unzip
             p7zip
 
-      - name: Extrair a base AETHEL v0.6 para PC
+      - name: Extrair a base nativa AETHEL v0.6
         run: |
           set -euxo pipefail
           test -f AETHEL_v0.6_Windows_Port.zip
@@ -51,45 +52,74 @@ jobs:
           echo "AETHEL_SOURCE=$AETHEL_SOURCE" >> "$GITHUB_ENV"
           echo "Base encontrada: $AETHEL_SOURCE"
 
-      - name: Aplicar expansão Grandes Campos e cavalos selvagens
+      - name: Restaurar controles nativos de PC e interface legível
+        run: |
+          set -euxo pipefail
+          python -c "import base64,zlib; open('tools/apply_windows_pc_patch.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_windows_pc_patch.py.zlib.b64','rb').read())))"
+          python tools/apply_windows_pc_patch.py "$AETHEL_SOURCE"
+
+      - name: Corrigir transparência e alpha dos sprites
+        run: |
+          set -euxo pipefail
+          python tools/fix_windows_sprite_render.py "$AETHEL_SOURCE"
+
+      - name: Restaurar tela cheia 16:9 e relevo do terreno
+        run: |
+          set -euxo pipefail
+          python -c "import base64,zlib; open('tools/apply_windows_widescreen_relief.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_windows_widescreen_relief.py.zlib.b64','rb').read())))"
+          python tools/apply_windows_widescreen_relief.py "$AETHEL_SOURCE"
+
+      - name: Restaurar Campos Verdes, vegetação, tiles e arte do mundo
+        run: |
+          set -euxo pipefail
+          python -c "import base64,zlib; open('tools/apply_fields_and_art_upgrade.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_fields_and_art_upgrade.py.zlib.b64','rb').read())))"
+          python tools/apply_fields_and_art_upgrade.py "$AETHEL_SOURCE"
+
+      - name: Restaurar ícones de equipamentos e sprites de ataque
+        run: |
+          set -euxo pipefail
+          python tools/fix_weapon_icon_mapping.py "$AETHEL_SOURCE"
+
+      - name: Integrar a expansão de cavalos e fauna dos Grandes Campos
         run: |
           set -euxo pipefail
           python -c "import base64,lzma; open('aethel_pc_horse.patch','wb').write(lzma.decompress(base64.b64decode(open('tools/pc_horse_expansion.patch.xz.b64','rb').read())))"
           patch --batch --forward --fuzz=0 -p1 -d "$AETHEL_SOURCE" < aethel_pc_horse.patch
-          echo "Patch de expansão aplicado."
+          echo "Expansão dos cavalos e da fauna integrada."
 
-      - name: Regenerar mapas e atlas originais
+      - name: Regenerar mapas, tiles e atlas depois de todas as alterações
         run: |
           set -euxo pipefail
           python "$AETHEL_SOURCE/tools/mapas.py"
           python "$AETHEL_SOURCE/tools/assets.py"
+          sed -i '1s/v0.6/v0.7/' "$AETHEL_SOURCE/README-WINDOWS.txt"
 
       - name: Executar testes de lógica
         run: |
           set -euxo pipefail
           make -C "$AETHEL_SOURCE/tests" clean run
 
-      - name: Compilar executável nativo
+      - name: Compilar executável nativo Windows
         run: |
           set -euxo pipefail
           cmake -S "$AETHEL_SOURCE" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build --parallel
           test -s build/dist/AETHEL.exe
           mkdir -p pacote
-          cp build/dist/AETHEL.exe pacote/
+          cp build/dist/AETHEL.exe pacote/AETHEL.exe
           cp /ucrt64/bin/SDL2.dll pacote/
           cp /ucrt64/bin/SDL3.dll pacote/
           cp /ucrt64/bin/libiconv-2.dll pacote/
           cp "$AETHEL_SOURCE/README-WINDOWS.txt" pacote/LEIA-ME.txt
           sha256sum pacote/AETHEL.exe | tee pacote/SHA256.txt
           printf '\nMantenha AETHEL.exe, SDL2.dll, SDL3.dll e libiconv-2.dll juntos na mesma pasta.\n' >> pacote/LEIA-ME.txt
-          7z a AETHEL-Windows-v0.6-Grandes-Campos-Cavalos.zip pacote/*
+          7z a AETHEL-Windows-v0.7-Completo.zip pacote/*
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AETHEL-Windows-v0.6-Grandes-Campos-Cavalos
+          name: AETHEL-Windows-v0.7-Completo
           path: |
-            AETHEL-Windows-v0.6-Grandes-Campos-Cavalos.zip
+            AETHEL-Windows-v0.7-Completo.zip
             pacote/AETHEL.exe
             pacote/SHA256.txt
           if-no-files-found: error
