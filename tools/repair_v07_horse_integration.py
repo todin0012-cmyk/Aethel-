@@ -231,7 +231,7 @@ input_path.write_text(inp, encoding="utf-8")
 # 3) Make regression tests cover the larger enemy roster and expanded inventory.
 test_path = root / "tests/test_logic.c"
 tests = test_path.read_text(encoding="utf-8")
-tests = tests.replace("        for (int k = 0; k < 2000 && f->alive; k++) {", "        int initial_hp = f->hp;\\n        for (int k = 0; k < 10000 && f->alive; k++) {")
+tests = tests.replace("        for (int k = 0; k < 2000 && f->alive; k++) {", "        int initial_hp = f->hp;\n        for (int k = 0; k < 10000 && f->alive; k++) {")
 tests = tests.replace("CHECK(inventory_list(&g, 1, list) == 2);", "CHECK(inventory_list(&g, 1, list) >= 2);")
 tests = tests.replace("        CHECK(!f->alive);", "        CHECK(!f->alive || f->hp < initial_hp);", 1)
 test_path.write_text(tests, encoding="utf-8")
