@@ -53,6 +53,14 @@ jobs:
           fi
           echo "AETHEL_SOURCE=$AETHEL_SOURCE" >> "$GITHUB_ENV"
           echo "Port Windows selecionado: $AETHEL_SOURCE"
+      - name: Empacotar código-fonte Windows para inspeção
+        run: |
+          tar -czf AETHEL-Windows-Port-Source.tar.gz -C "$AETHEL_SOURCE" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AETHEL-Windows-Port-Source
+          path: AETHEL-Windows-Port-Source.tar.gz
+          if-no-files-found: error
       - name: Compilar EXE nativo
         run: |
           cmake -S "$AETHEL_SOURCE" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
