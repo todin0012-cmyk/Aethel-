@@ -78,5 +78,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: AETHEL-Windows-v0.6
-          path: AETHEL-Windows-v0.6.zip
+          path: |
+            AETHEL-Windows-v0.6.zip
+            rendering-diagnostic.txt
           if-no-files-found: error
