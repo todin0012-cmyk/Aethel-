@@ -1,0 +1,69 @@
+name: Build AETHEL v0.6 for PlayStation 2
+
+on:
+  push:
+    paths:
+      - "AETHEL_v0.6_Windows_Port.zip"
+      - ".github/workflows/build-aethel-v06-ps2.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ps2:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract and validate AETHEL v0.6
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test -s AETHEL_v0.6_Windows_Port.zip
+          mkdir -p build-src build-output
+          unzip -q AETHEL_v0.6_Windows_Port.zip -d build-src
+          PROJECT_DIR="build-src/AETHEL"
+          test -f "$PROJECT_DIR/Makefile"
+          test -f "$PROJECT_DIR/src/graphics/gfx_ps2.c"
+          test -f "$PROJECT_DIR/src/input/pad_ps2.c"
+          echo "Validated native PS2 source in $PROJECT_DIR"
+          echo "=== Makefile ==="
+          sed -n '1,240p' "$PROJECT_DIR/Makefile"
+          echo "=== PS2 source files ==="
+          find "$PROJECT_DIR/src" -type f | sort
+          # Remove any ELF bundled in the archive so only a fresh build can pass.
+          find "$PROJECT_DIR" -type f -iname '*.elf' -delete
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Compile with PS2SDK
+        shell: bash
+        run: |
+          set -euxo pipefail
+          docker pull ps2dev/ps2dev:latest
+          docker run --rm \
+            -v "$PWD/$PROJECT_DIR:/src" \
+            -w /src \
+            ps2dev/ps2dev:latest \
+            sh -lc 'set -eux;
+              export PS2DEV="${PS2DEV:-/usr/local/ps2dev}";
+              export PS2SDK="${PS2SDK:-$PS2DEV/ps2sdk}";
+              export PATH="$PS2DEV/bin:$PS2SDK/bin:$PATH";
+              command -v mips64r5900el-ps2-elf-gcc;
+              command -v make;
+              make clean;
+              make'
+          ELF="$(find "$PROJECT_DIR" -type f -iname '*.elf' -print -quit)"
+          test -n "$ELF"
+          test -s "$ELF"
+          cp "$ELF" build-output/AETHEL_v0.6_PS2.ELF
+          sha256sum build-output/AETHEL_v0.6_PS2.ELF | tee build-output/SHA256.txt
+          ls -lh build-output/
+
+      - name: Upload fresh PS2 ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: AETHEL-v0.6-PS2-ELF
+          path: build-output/
+          if-no-files-found: error
