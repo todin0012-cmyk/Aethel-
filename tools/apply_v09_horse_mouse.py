@@ -48,10 +48,11 @@ def game_header(s):
 edit("include/aethel/game.h", game_header)
 
 def input_header(s):
-    return once(s,
-        "    int key_backspace_pressed;\n} PadState;",
-        "    int key_backspace_pressed;\n    int key_horse_call_pressed;\n} PadState;",
-        "horse call input")
+    if "int key_horse_call_pressed;" in s:
+        return s
+    if "} PadState;" not in s:
+        raise SystemExit("Patch horse call input: fim de PadState não encontrado")
+    return s.replace("} PadState;", "    int key_horse_call_pressed;\n} PadState;", 1)
 edit("include/aethel/input.h", input_header)
 
 def horse_header(s):
