@@ -993,17 +993,21 @@ edit("src/interface/hud.c", hud_source)
 # 8) Remover escolha de classe da tela inicial; mostrar build por gear.
 # ---------------------------------------------------------------------
 def screens_source(s):
-    s = s.replace('option(CF_CLASS, g, "Classe", CLASSES[c->cls].name, 1);',
-                  'option(CF_CLASS, g, "Estilo", "Definido pelos equipamentos", 0);')
-    old = '''    const ClassDef *k = &CLASSES[c->cls];
-    text_plain(40, 298, 1, 0x9a3a18, k->name);
-    text_plain(140, 298, 1, UI_INK, k->desc);'''
-    new = '''    text_plain(40, 298, 1, 0x9a3a18, "Sem classe e sem armadura inicial");
-    text_plain(280, 298, 1, UI_INK, "Seu estilo nasce do que você equipar.");'''
-    s = once(s, old, new, "tela de criação sem classe")
-    s = s.replace('snprintf(line, sizeof line, "PV %d  PM %d  Armas: %s", hero_max_hp(c), hero_max_mp(c), k->weapons);',
-                  'snprintf(line, sizeof line, "PV %d  PM %d  Começa com os punhos e uma tanguinha.", hero_max_hp(c), hero_max_mp(c));')
+    # Hide any legacy class selector in the creator and replace its description.
+    s, _ = re.subn(r"option\s*\(\s*CF_CLASS\s*,[^;]*\);",
+                   'option(CF_CLASS, g, "Estilo", "Definido pelos equipamentos", 0);',
+                   s, count=1, flags=re.S)
+    s = re.sub(r"const\s+ClassDef\s*\*\s*k\s*=\s*&CLASSES\[c->cls\]\s*;",
+               "/* sem classe fixa */", s)
+    s = s.replace("k->name", '"Aventureiro"')
+    s = s.replace("k->desc", '"Seu estilo nasce das armas e equipamentos que você escolher."')
+    s = s.replace("k->weapons", '"Punhos e magia pelas mãos"')
+    s = s.replace('CLASSES[c->cls].name', '"Aventureiro"')
+    s = s.replace('CLASSES[c->cls].desc', '"Seu estilo nasce dos equipamentos."')
+    s = s.replace('CLASSES[c->cls].weapons', '"Punhos"')
+    s = s.replace("Armas: %s", "Começa desarmado, só de tanguinha.")
     return s
+
 edit("src/interface/screens.c", screens_source)
 
 # ---------------------------------------------------------------------
