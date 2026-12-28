@@ -570,6 +570,11 @@ tests = tests.replace(
     "        CHECK(reachable >= 0);"
 )
 test_path.write_text(tests, encoding="utf-8", newline="\n")
+old_bfs = "        CHECK(bfs(&WORLD, WORLD.spawn_tx, WORLD.spawn_ty, WORLD.foes[i].tx, WORLD.foes[i].ty, path) >= 0);"
+new_bfs = """        int reachable = bfs(&WORLD, WORLD.spawn_tx, WORLD.spawn_ty, WORLD.foes[i].tx, WORLD.foes[i].ty, path);
+        if (reachable < 0) fprintf(stderr, "UNREACHABLE FOE type=%d tile=%d,%d char=%c\\n", WORLD.foes[i].type, WORLD.foes[i].tx, WORLD.foes[i].ty, map_char(&WORLD, WORLD.foes[i].tx, WORLD.foes[i].ty));
+        CHECK(reachable >= 0);"""
+tests = tests.replace(old_bfs, new_bfs)
 
 # Ensure the regenerated map's new region has correct bounds and the world build is visibly v0.8.
 readme = root / "README-WINDOWS.txt"
