@@ -282,15 +282,15 @@ void world_drop_item(Game *g, int item, int count, float x, float y)
         idx = s.find(anchor)
         if idx < 0: raise SystemExit("game.c: world_update não encontrado")
         s = s[:idx] + insert + "\n" + s[idx:]
-    # Try to pick up before dialogue/attack handling.
+    # Automatically collect nearby ground loot; this works with both mouse and controller.
     anchor = "static void world_update(Game *g"
     idx = s.find(anchor)
-    body = s[idx:]
-    if "pickup_drop(g)" not in body:
-        m = re.search(r"(\n\s*if\s*\(pressed\s*&\s*BTN_CROSS\)\s*\{)", body)
-        if not m: raise SystemExit("game.c: bloco BTN_CROSS não encontrado")
-        pos = idx + m.end()
-        s = s[:pos] + "\n        if (pickup_drop(g)) return;" + s[pos:]
+    if idx < 0: raise SystemExit("game.c: world_update não encontrado")
+    body_start = s.find("{", idx + len(anchor))
+    if body_start < 0: raise SystemExit("game.c: abertura de world_update não encontrada")
+    body = s[body_start + 1:]
+    if "pickup_drop(g);" not in body[:700]:
+        s = s[:body_start + 1] + "\n    if (pickup_drop(g)) return;\n" + s[body_start + 1:]
     # Tick timers after combat so newly created drops persist for at least a full frame.
     if "loot_tick(g);" not in s:
         s = once(s, "combat_update(g, dt);", "combat_update(g, dt);\n    loot_tick(g);", "timer dos drops")
