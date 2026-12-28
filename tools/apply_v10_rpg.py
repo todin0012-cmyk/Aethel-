@@ -465,7 +465,6 @@ def shop_source(s):
     fn = r'''
 int shop_items(const Game *g, ShopItem *o)
 {
-    if (g->shop == 0) return 0;
     const Character *c = &g->slot[0].ch;
     int n = 0;
     switch (g->shop) {
@@ -549,6 +548,10 @@ void shop_use(Game *g, const ShopItem *it)
 }
 '''
     s = s[:a] + use + s[b:]
+    s = s.replace("    int n = shop_items(g, items);\\n    if (nav & BTN_UP)",
+                  "    int n = shop_items(g, items);\\n"
+                  "    if (n <= 0) { if (pressed & (BTN_CIRCLE | BTN_START)) g->mode = GAME_WORLD; return; }\\n"
+                  "    if (nav & BTN_UP)")
     return s
 edit("src/inventory/shop.c", shop_source)
 
