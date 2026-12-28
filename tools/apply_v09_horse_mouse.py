@@ -105,8 +105,8 @@ def input_source(s):
     s = once(s, "#define LOGICAL_W 640\n#define LOGICAL_H 448",
                 "#define LOGICAL_W 768\n#define LOGICAL_H 432", "actual SDL canvas dimensions")
     s = once(s, "static int key_backspace_event;",
-                "static int key_backspace_event;\nstatic int key_horse_call_event;",
-                "horse call event state")
+                "static int key_backspace_event;\nstatic int previous_horse_call;",
+                "horse call key edge state")
     s = once(s,
         "    SDL_ShowCursor(SDL_ENABLE);\n    open_controllers();",
         "    SDL_ShowCursor(SDL_ENABLE);\n"
@@ -115,13 +115,7 @@ def input_source(s):
         "    open_controllers();",
         "input cursor initialization")
     s = once(s,
-        "    key_backspace_event = 0;",
-        "    key_backspace_event = 0;\n    key_horse_call_event = 0;",
-        "reset horse call event")
-    s = once(s,
         "        if (ev.type == SDL_KEYDOWN && ev.key.keysym.scancode == SDL_SCANCODE_BACKSPACE)\n            key_backspace_event = 1;",
-        "        if (ev.type == SDL_KEYDOWN && ev.key.repeat == 0 && ev.key.keysym.scancode == SDL_SCANCODE_F)\n"
-        "            key_horse_call_event = 1;\n"
         "        if (ev.type == SDL_WINDOWEVENT &&\n"
         "            (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED || ev.window.event == SDL_WINDOWEVENT_ENTER)) {\n"
         "            SDL_ShowCursor(SDL_ENABLE);\n"
@@ -129,7 +123,7 @@ def input_source(s):
         "        }\n"
         "        if (ev.type == SDL_KEYDOWN && ev.key.keysym.scancode == SDL_SCANCODE_BACKSPACE)\n"
         "            key_backspace_event = 1;",
-        "horse call and focus cursor event")
+        "restore cursor on focus")
     s = once(s,
         "    if (!initialized) input_init();\n    const Uint8 *keys = SDL_GetKeyboardState(NULL);",
         "    if (!initialized) input_init();\n"
@@ -140,8 +134,9 @@ def input_source(s):
     s = once(s,
         "    p->key_backspace_pressed = key_backspace_event;",
         "    p->key_backspace_pressed = key_backspace_event;\n"
-        "    p->key_horse_call_pressed = key_horse_call_event;",
-        "publish horse call key")
+        "    p->key_horse_call_pressed = key_down(keys, SDL_SCANCODE_F) && !previous_horse_call;\n"
+        "    previous_horse_call = key_down(keys, SDL_SCANCODE_F);",
+        "publish edge-triggered horse call key")
     old_mouse = '''static void mouse_to_logical(PadState *p)
 {
     int wx = 0, wy = 0, ww = 0, wh = 0;
