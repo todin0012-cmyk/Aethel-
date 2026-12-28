@@ -111,7 +111,7 @@ edit("include/aethel/map.h", map_header)
 # 2) Personagem sem classe: atributos neutros, build derivada do gear.
 # ---------------------------------------------------------------------
 def hero_source(s):
-    s = s.replace('#include "aethel/hero.h"', '#include "aethel/game.h"', 1)
+    s = s.replace('#include "aethel/hero.h"', '#include <string.h>\\n#include "aethel/game.h"', 1)
     s = once(s, '{"Espada gasta", 3, 24, 24, 0, 15, {0}},',
              '{"Punhos", 2, 18, 22, 0, 0, {0}},',
              "arma inicial desarmada")
@@ -958,6 +958,11 @@ static void test_v10_equipment_and_drops(void)
     game_init(&g);
     Character *c = &g.slot[0].ch;
     hero_create_base(c);
+    g.has_hero = 1;
+    g.mode = GAME_WORLD;
+    g.map = MAP_VILLAGE;
+    g.slot[0].body.x = 200.0f;
+    g.slot[0].body.y = 200.0f;
     CHECK(c->weapon == 0);
     CHECK(c->gear[GEAR_HEAD] == 0 && c->gear[GEAR_CHEST] == 0);
     CHECK(c->gear[GEAR_LEGS] == 0 && c->gear[GEAR_FEET] == 0);
@@ -984,6 +989,8 @@ static void test_v10_equipment_and_drops(void)
         # Invoke from the existing test runner.
         m = re.search(r"(int main\(void\)\s*\{)", s)
         if not m: raise SystemExit("test_logic.c: main não encontrado")
+        s = s[:m.start()] + "static void test_v10_equipment_and_drops(void);\n\n" + s[m.start():]
+        m = re.search(r"(int main\(void\)\s*\{)", s)
         s = s[:m.end()] + "\n    test_v10_equipment_and_drops();" + s[m.end():]
     return s
 edit("tests/test_logic.c", tests_source)
