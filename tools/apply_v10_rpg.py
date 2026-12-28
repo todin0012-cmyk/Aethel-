@@ -236,7 +236,11 @@ edit("src/engine/creation.c", creation_source)
 # Game initialization and movement no longer read class speed or class gates.
 def game_source(s):
     s = s.replace("hero_set_class(&g->slot[0].ch, CLASS_WARRIOR);", "hero_create_base(&g->slot[0].ch);")
+    s = s.replace("g->slot[0].body.speed = CLASSES[g->slot[0].ch.cls].speed;",
+                  "g->slot[0].body.speed = hero_move_speed(&g->slot[0].ch);")
     s = s.replace("s->body.speed = CLASSES[s->ch.cls].speed;", "s->body.speed = hero_move_speed(&s->ch);")
+    s = s.replace("s->body.speed = CLASSES[s->ch.cls].speed * (g->mounted ? horse_mount_multiplier(mount) : 1.0f);",
+                  "s->body.speed = hero_move_speed(&s->ch) * (g->mounted ? horse_mount_multiplier(mount) : 1.0f);")
     s = s.replace("s->body.speed = CLASSES[s->ch.cls].speed * (g->mounted ? 1.7f : 1.0f);",
                   "s->body.speed = hero_move_speed(&s->ch) * (g->mounted ? 1.7f : 1.0f);")
     s = s.replace("if (pressed & BTN_L1) combat_heal(g);",
@@ -674,7 +678,7 @@ def map_data_source(s):
     if not fm: raise SystemExit("maps_data.c: WFOES não encontrado")
     add = (
         ", {FOE_GOBLIN, 94, 9}, {FOE_GOBLIN, 109, 8}, "
-        "{FOE_SHAMAN, 112, 12}, {FOE_RAIDER, 100, 13}, {FOE_GOBLIN, 106, 15}, "
+        "{FOE_SHAMAN, 112, 12}, {FOE_RAIDER, 100, 13}, {FOE_GOBLIN, 101, 15}, "
         "{FOE_RAIDER, 174, 12}, {FOE_GOBLIN, 184, 18}, "
         "{FOE_WOLF, 188, 10}, {FOE_SHAMAN, 178, 15}, "
         "{FOE_SKELETON, 31, 7}, {FOE_WRAITH, 35, 10}, {FOE_SKELETON, 42, 11}, "
