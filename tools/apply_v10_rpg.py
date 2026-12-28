@@ -984,7 +984,7 @@ static void shop_screen(const Game *g)
     text_plain(48, h - 50, 1, UI_MUTED, line);
 }
 '''
-    s, shop_hits = re.subn(r"static void shop_screen\\(const Game \\*g\\)\\s*\\{.*?\\n\\}", shop, s, count=1, flags=re.S)
+    s, shop_hits = re.subn(r"static void shop_screen\(const Game \*g\)\s*\{.*?\n\}", shop, s, count=1, flags=re.S)
     if shop_hits != 1: raise SystemExit("shop_screen: função original não encontrada")
     return s
 edit("src/interface/hud.c", hud_source)
