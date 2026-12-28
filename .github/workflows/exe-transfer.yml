@@ -1,0 +1,43 @@
+name: Export verified AETHEL v0.8 EXE
+
+on:
+  push:
+    branches:
+      - pc-hud-v08
+    paths:
+      - '.github/workflows/exe-transfer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: pc-hud-v08
+      - name: Download verified Windows build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: AETHEL-v0.8.0-EXE
+          path: downloaded
+          repository: \${{ github.repository }}
+          run-id: 52193591189
+          github-token: \${{ github.token }}
+
+      - name: Export executable as a temporary transfer file
+        run: |
+          set -euo pipefail
+          exe="$(find downloaded -type f -name AETHEL.exe -print -quit)"
+          test -n "$exe"
+          python -c "import base64,pathlib,sys; pathlib.Path('AETHEL-v0.8.0.exe.b64').write_text(base64.b64encode(pathlib.Path(sys.argv[1]).read_bytes()).decode('ascii'), encoding='ascii')" "$exe"
+          test -s AETHEL-v0.8.0.exe.b64
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add AETHEL-v0.8.0.exe.b64
+          git commit -m "Export verified AETHEL v0.8 Windows executable"
+          git push origin HEAD:refs/heads/v08-exe-transfer
+        shell: bash
