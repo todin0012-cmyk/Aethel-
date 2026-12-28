@@ -62,7 +62,7 @@ def game_header(s):
              "preservar campo de estilo livre na criação")
     s = once(s, "#define SHOP_MAX 16", "#define SHOP_MAX 128\n#define MAX_DROPS 64", "capacidade de loja e drops")
     s = once(s, "typedef struct { int timer,value,hurt_hero; float x,y; } Pop;\n#define MAX_POPS 6",
-             "typedef struct { int timer,value,hurt_hero; float x,y; } Pop;\n"
+             "typedef struct { int timer, value, hurt_hero; float x, y; } Pop; /* números de dano */\n"
              "#define MAX_POPS 6\n"
              "typedef struct { int active, item, count, timer; float x, y; } GroundDrop;",
              "estrutura de drop")
@@ -111,7 +111,7 @@ edit("include/aethel/map.h", map_header)
 # 2) Personagem sem classe: atributos neutros, build derivada do gear.
 # ---------------------------------------------------------------------
 def hero_source(s):
-    s = s.replace('#include "aethel/hero.h"', '#include <string.h>\\n#include "aethel/game.h"', 1)
+    s = s.replace('#include "aethel/hero.h"', '#include <string.h>\n#include "aethel/game.h"', 1)
     s = once(s, '{"Espada gasta", 3, 24, 24, 0, 15, {0}},',
              '{"Punhos", 2, 18, 22, 0, 0, {0}},',
              "arma inicial desarmada")
@@ -652,7 +652,9 @@ def map_data_source(s):
         "{FOE_DUNGEON_BOSS, 40, 13}"
     )
     s = s[:fm.end()-2] + add + s[fm.end()-2:]
-    body = re.search(r"static const MapFoe WFOES\\[\\] = \\{(.*?)\\};", s, re.S).group(1)\n    foe_count = len(re.findall(r"\\{FOE_", body))\n    s = re.sub(r"WFOES,\\s*\\d+};", f"WFOES, {foe_count}}};", s, count=1)
+    body = re.search(r"static const MapFoe WFOES\[\] = \{(.*?)\};", s, re.S).group(1)
+    foe_count = len(re.findall(r"\{FOE_", body))
+    s = re.sub(r"WFOES,\s*\d+};", f"WFOES, {foe_count}}};", s, count=1)
     old_region = 'const MapRegion REGIONS[MAP_COUNT] = {{74, 48, 125, 95, "Vila de Brumavale", 1, 0}, {132, 48, 191, 95, "Bosque das Brumas", 0, 1}, {0, 46, 56, 95, "Pedralva", 1, 0}, {0, 0, 56, 38, "Colinas Cinzentas", 0, 1}};'
     new_region = 'const MapRegion REGIONS[MAP_COUNT] = {{74, 48, 125, 95, "Vila de Brumavale", 1, 0}, {132, 48, 191, 95, "Bosque das Brumas", 0, 1}, {0, 46, 56, 95, "Pedralva", 1, 0}, {0, 0, 56, 38, "Colinas Cinzentas", 0, 1}, {166, 73, 191, 95, "Acampamento Goblin", 0, 1}, {6, 77, 29, 95, "Acampamento dos Saqueadores", 0, 1}, {30, 6, 48, 20, "Cripta dos Antigos", 0, 1}};'
     s = once(s, old_region, new_region, "regiões de exploração")
