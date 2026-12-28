@@ -483,8 +483,6 @@ int shop_items(const Game *g, ShopItem *o)
         o[n++] = (ShopItem){ITEM_HORSE, 0, 60};
         break;
     default:
-        o[n++] = (ShopItem){ITEM_BREAD, 0, 6};
-        o[n++] = (ShopItem){ITEM_POTION, 0, 14};
         break;
     }
     return n;
@@ -674,9 +672,9 @@ def map_data_source(s):
     fm = re.search(r"static const MapFoe WFOES\[\] = \{(.*?)\};", s, re.S)
     if not fm: raise SystemExit("maps_data.c: WFOES não encontrado")
     add = (
-        ", {FOE_GOBLIN, 166, 78}, {FOE_RAIDER, 171, 81}, {FOE_GOBLIN, 176, 83}, "
+        ", {FOE_GOBLIN, 166, 78}, {FOE_GOBLIN, 176, 83}, "
         "{FOE_SHAMAN, 183, 84}, {FOE_RAIDER, 170, 88}, {FOE_GOBLIN, 181, 89}, "
-        "{FOE_RAIDER, 8, 78}, {FOE_GOBLIN, 13, 80}, {FOE_RAIDER, 18, 86}, "
+        "{FOE_RAIDER, 8, 78}, {FOE_GOBLIN, 13, 80}, "
         "{FOE_WOLF, 24, 87}, {FOE_SHAMAN, 27, 81}, "
         "{FOE_SKELETON, 31, 7}, {FOE_WRAITH, 35, 10}, {FOE_SKELETON, 42, 11}, "
         "{FOE_GOLEM, 33, 15}, {FOE_WRAITH, 45, 16}, {FOE_SKELETON, 38, 18}, "
@@ -1029,7 +1027,7 @@ def tests_source(s):
     s = s.replace("CHECK(c->stat[ST_INT] == CLASSES[CLASS_MAGE].base[ST_INT] + RACE_BONUS[RACE_ELF][ST_INT] + 6);",
                   "CHECK(c->stat[ST_INT] == CLASSES[CLASS_MAGE].base[ST_INT] + RACE_BONUS[RACE_ELF][ST_INT]);")
     s = s.replace("CHECK(c->skill_points == 2);", "CHECK(c->skill_points == 4);")
-    s = s.replace("CHECK(h->cls == CLASS_ROGUE);", "CHECK(h->cls == CLASS_WARRIOR); /* paleta visual; classe não é escolhida */")
+    s = s.replace("CHECK(h->cls == CLASS_WARRIOR);", "CHECK(h->cls == CLASS_WARRIOR); /* paleta visual; classe não é escolhida */")
     s = s.replace("CHECK(fabsf(g.slot[0].body.speed - CLASSES[CLASS_ROGUE].speed) < 0.01f);",
                   "CHECK(fabsf(g.slot[0].body.speed - hero_move_speed(h)) < 0.01f);")
     s = s.replace("CHECK(shop_items(&g, items) == WEAPON_COUNT);",
