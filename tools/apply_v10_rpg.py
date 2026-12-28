@@ -61,6 +61,7 @@ def game_header(s):
              "enum { CF_NAME, CF_RACE, CF_SKIN, CF_STYLE, CF_COLOR, CF_CLASS, CF_START, CF_COUNT };",
              "preservar campo de estilo livre na criação")
     s = once(s, "#define SHOP_MAX 16", "#define SHOP_MAX 128\n#define MAX_DROPS 64", "capacidade de loja e drops")
+    s = once(s, "#define MAX_FOES 48", "#define MAX_FOES 96", "capacidade para novos acampamentos e dungeons")
     s = once(s, "typedef struct { int timer,value,hurt_hero; float x,y; } Pop;\n#define MAX_POPS 6",
              "typedef struct { int timer, value, hurt_hero; float x, y; } Pop; /* números de dano */\n"
              "#define MAX_POPS 6\n"
