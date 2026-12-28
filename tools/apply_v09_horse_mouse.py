@@ -137,8 +137,8 @@ def input_source(s):
         "    const Uint8 *keys = SDL_GetKeyboardState(NULL);",
         "always show mouse cursor")
     s = once(s,
-        "    p->held = 0;",
-        "    p->held = 0;\n    if (key_down(keys, SDL_SCANCODE_C)) p->held |= BTN_CIRCLE;",
+        "    mouse_to_logical(p);",
+        "    if (key_down(keys, SDL_SCANCODE_C)) p->held |= BTN_CIRCLE;\n    mouse_to_logical(p);",
         "C mount/dismount key")
     s = once(s,
         "    p->key_backspace_pressed = key_backspace_event;",
