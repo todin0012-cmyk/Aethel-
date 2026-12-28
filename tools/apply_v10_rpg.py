@@ -987,7 +987,7 @@ static void test_v10_equipment_and_drops(void)
     PadState pads[PAD_COUNT] = {0};
     pads[0].pressed = BTN_CROSS;
     pads[0].held = BTN_CROSS;
-    game_update(&g, pads, 1.0f / 60.0f);
+    game_update(&g, pads, 1280, 720, 1.0f / 60.0f);
     CHECK(item_count(&g, drop_item) == 1);
     CHECK(hero_magic_attack(c) > c->stat[ST_INT]);
 }
