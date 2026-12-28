@@ -767,20 +767,31 @@ edit("src/characters/compose.c", compose_source)
 # 7) Renderização dos monstros novos, drops visíveis, inventário e ferreiro.
 # ---------------------------------------------------------------------
 def render_source(s):
-    old = "static const int base[FOE_TYPES] = {SPR_SLIME0, SPR_WOLF0, SPR_GOBLIN0, SPR_SKELETON0, SPR_CHIEF0};"
-    new = "static const int base[FOE_TYPES] = {SPR_SLIME0, SPR_WOLF0, SPR_GOBLIN0, SPR_SKELETON0, SPR_CHIEF0,\n" \
-          "        SPR_GOBLIN0, SPR_SKELETON0, SPR_CHIEF0, SPR_SKELETON0, SPR_CHIEF0};"
-    s = once(s, old, new, "sprites dos monstros novos")
-    old_tint = "uint32_t tint = f->hurt ? 0xff6060 : (f->state == FS_WINDUP && (f->timer / 4) % 2) ? 0xffa040 : 0xffffff;"
-    new_tint = "uint32_t tint = f->hurt ? 0xff6060 : (f->state == FS_WINDUP && (f->timer / 4) % 2) ? 0xffa040 :\n" \
-               "        f->type == FOE_SHAMAN ? 0x8d9dff : f->type == FOE_GOLEM ? 0xa9b29a :\n" \
-               "        f->type == FOE_WRAITH ? 0xb8e8ff : f->type == FOE_DUNGEON_BOSS ? 0xd58cff :\n" \
-               "        f->type == FOE_RAIDER ? 0xd9a16b : 0xffffff;"
-    s = once(s, old_tint, new_tint, "cores de monstros")
+    sprite_matches = list(re.finditer(
+        r"((?:static\s+)?(?:const\s+)?int\s+\w+\s*\[\s*FOE_TYPES\s*\]\s*=\s*\{)([^}]*)(\};)",
+        s, re.S
+    ))
+    sprite_match = next((m for m in sprite_matches
+                         if "SPR_SLIME0" in m.group(2) and "SPR_CHIEF0" in m.group(2)), None)
+    if not sprite_match:
+        raise SystemExit("render.c: tabela de sprites de FOE_TYPES não encontrada")
+    old_sprites = sprite_match.group(2)
+    new_sprites = old_sprites.rstrip() + ", SPR_GOBLIN0, SPR_SKELETON0, SPR_CHIEF0, SPR_SKELETON0, SPR_CHIEF0"
+    s = s[:sprite_match.start(2)] + new_sprites + s[sprite_match.end(2):]
+
+    tint_re = re.compile(r"uint32_t\s+tint\s*=\s*[^;]*f->hurt[^;]*;", re.S)
+    tint = tint_re.search(s)
+    if not tint:
+        raise SystemExit("render.c: expressão de cor dos monstros não encontrada")
+    new_tint = """uint32_t tint = f->hurt ? 0xff6060 :
+        (f->state == FS_WINDUP && (f->timer / 4) % 2) ? 0xffa040 :
+        f->type == FOE_SHAMAN ? 0x8d9dff : f->type == FOE_GOLEM ? 0xa9b29a :
+        f->type == FOE_WRAITH ? 0xb8e8ff : f->type == FOE_DUNGEON_BOSS ? 0xd58cff :
+        f->type == FOE_RAIDER ? 0xd9a16b : 0xffffff;"""
+    s = s[:tint.start()] + new_tint + s[tint.end():]
     s = s.replace("f->type == FOE_CHIEF ? OBJ_SHADOW_L : OBJ_SHADOW_S",
                   "(f->type == FOE_CHIEF || f->type == FOE_GOLEM || f->type == FOE_DUNGEON_BOSS) ? OBJ_SHADOW_L : OBJ_SHADOW_S")
-    # Put a glowing world icon at each physical item drop.
-    marker = "/* 0 = dia, até 64 = noite fechada (ciclo de 6 minutos) */"
+
     draw = r'''
 static void drop_draw_all(const Scene *s)
 {
@@ -796,18 +807,22 @@ static void drop_draw_all(const Scene *s)
         ui_object(OBJ_SPARK, sx_of(s, d->x + 5), sy_of(s, d->y - r->h - 5 - bob), S, 128);
     }
 }
-
 '''
-    s = once(s, marker, draw + marker, "renderização dos drops no chão")
-    # Reuse the Scene expression used by foe_draw and paint drops with the same
-    # camera immediately before atmosphere effects.
+    anchor = "/* 0 = dia, até 64 = noite fechada (ciclo de 6 minutos) */"
+    if anchor not in s:
+        raise SystemExit("render.c: marcador de atmosfera não encontrado")
+    s = once(s, anchor, draw + "\n" + anchor, "renderização dos drops no chão")
     m = re.search(r"foe_draw\(([^,]+),\s*[^;]+\);", s)
-    if not m: raise SystemExit("render.c: chamada de foe_draw não encontrada")
+    if not m:
+        raise SystemExit("render.c: chamada de foe_draw não encontrada")
     scene_expr = m.group(1).strip()
     m2 = re.search(r"atmosphere\([^;]+\);", s)
-    if not m2: raise SystemExit("render.c: chamada de atmosphere não encontrada")
-    s = s[:m2.start()] + f"drop_draw_all({scene_expr});\n    " + s[m2.start():]
+    if not m2:
+        raise SystemExit("render.c: chamada de atmosphere não encontrada")
+    if "drop_draw_all(" not in s:
+        s = s[:m2.start()] + f"drop_draw_all({scene_expr});\n    " + s[m2.start():]
     return s
+
 edit("src/graphics/render.c", render_source)
 
 def hud_source(s):
