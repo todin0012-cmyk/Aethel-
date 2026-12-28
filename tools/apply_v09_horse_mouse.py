@@ -213,10 +213,7 @@ void horse_riding_update(Game *g, unsigned held, unsigned pressed, float dt)
     }
 
     g->ride_clock += dt;
-    if (g->ride_clock >= 1.08f) {
-        g->ride_clock -= 1.08f;
-        g->ride_pull = -g->ride_pull;
-    }
+    g->ride_pull = (((int)(g->ride_clock / 1.08f) & 1) == 0) ? 1 : -1;
 
     unsigned counter = g->ride_pull > 0 ? BTN_LEFT : BTN_RIGHT;
     int balanced = (held & counter) != 0;
@@ -309,6 +306,14 @@ void horse_call(Game *g)
     game_toast(g, "Não há espaço livre para chamar o cavalo aqui.");
 }
 '''
+    old_tame_clock = """    g->tame_clock += dt;
+    if (g->tame_clock >= 1.18f) {
+        g->tame_clock -= 1.18f;
+        g->tame_pull = -g->tame_pull;
+    }"""
+    new_tame_clock = """    g->tame_clock += dt;
+    g->tame_pull = (((int)(g->tame_clock / 1.18f) & 1) == 0) ? 1 : -1;"""
+    s = once(s, old_tame_clock, new_tame_clock, "stable taming cue timing")
     if "void horse_riding_update(" not in s:
         anchor = "\nint horse_feed(Game *g)\n{"
         s = once(s, anchor, "\n" + ride_func + anchor, "ride trial and summon functions")
