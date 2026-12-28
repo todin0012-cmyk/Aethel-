@@ -63,8 +63,7 @@ def game_header(s):
     s = once(s, "#define SHOP_MAX 16", "#define SHOP_MAX 128\n#define MAX_DROPS 64", "capacidade de loja e drops")
     s, foe_limit_hits = re.subn(r"(?m)^#define MAX_FOES \d+$", "#define MAX_FOES 96", s)
     if foe_limit_hits != 1: raise SystemExit("MAX_FOES: não foi possível atualizar limite de inimigos")
-    s = once(s, "typedef struct { int timer,value,hurt_hero; float x,y; } Pop;\n#define MAX_POPS 6",
-             "typedef struct { int timer, value, hurt_hero; float x, y; } Pop; /* números de dano */\n"
+    s = once(s, "#define MAX_POPS 6",
              "#define MAX_POPS 6\n"
              "typedef struct { int active, item, count, timer; float x, y; } GroundDrop;",
              "estrutura de drop")
