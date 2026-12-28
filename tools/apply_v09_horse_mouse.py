@@ -136,10 +136,7 @@ def input_source(s):
         "    SDL_ShowCursor(SDL_ENABLE);\n"
         "    const Uint8 *keys = SDL_GetKeyboardState(NULL);",
         "always show mouse cursor")
-    s = once(s,
-        "    mouse_to_logical(p);",
-        "    if (key_down(keys, SDL_SCANCODE_C)) p->held |= BTN_CIRCLE;\n    mouse_to_logical(p);",
-        "C mount/dismount key")
+
     s = once(s,
         "    p->key_backspace_pressed = key_backspace_event;",
         "    p->key_backspace_pressed = key_backspace_event;\n"
@@ -569,7 +566,7 @@ static void hud_taming(const Game *g)
     new='''    else if (g->map == MAP_FIELDS && g->has_lasso)
         snprintf(line, sizeof line, "Aproxime-se com calma e clique no cavalo");
     else if (g->slot[0].ch.horse)
-        snprintf(line, sizeof line, "C / Clique no cavalo: montar   F: chamar montaria");
+        snprintf(line, sizeof line, "E / Clique no cavalo: montar   F: chamar montaria");
     else
         return;'''
     s=once(s,old,new,"horse call HUD prompt")
