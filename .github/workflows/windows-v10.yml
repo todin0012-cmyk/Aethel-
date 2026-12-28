@@ -100,20 +100,6 @@ jobs:
           python "$AETHEL_SOURCE/tools/assets.py"
           sed -i '1s/v0.6/v1.0/' "$AETHEL_SOURCE/README-WINDOWS.txt"
 
-      - name: Inspect creation screen patch anchors
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('$AETHEL_SOURCE/src/interface/screens.c')
-          lines=p.read_text(encoding='utf-8', errors='replace').splitlines()
-          keys=('ClassDef','CLASSES','CF_CLASS','k->name','k->desc','PV %d')
-          hits=[i for i,line in enumerate(lines) if any(k in line for k in keys)]
-          for i in hits:
-              lo=max(0,i-5); hi=min(len(lines),i+8)
-              print(f'--- screens.c lines {lo+1}-{hi} ---')
-              for j in range(lo,hi): print(f'{j+1}: {lines[j]}')
-          PY
-
       - name: Apply classless RPG, equipment, camps and dungeon overhaul
         run: |
           set -euxo pipefail
