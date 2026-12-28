@@ -345,7 +345,7 @@ def inventory_source(s):
     end = s.find("\n\nint item_count", start)
     if start < 0 or end < 0:
         raise SystemExit("inventory.c: tabela ITEMS não encontrada")
-    table = '''#define W(i, d) {0, d, CAT_WEAPON, SPR_ICON_W0 + i, i}
+    table = '''#define W(i, d) {0, d, CAT_WEAPON, SPR_ICON_W0 + i, i, -1, 0, 0, 0, 0, 0}
 const ItemDef ITEMS[ITEM_DEFS] = {
     W(0, "Combate corpo a corpo sem arma."),
     W(1, "Leve e rápida."),
