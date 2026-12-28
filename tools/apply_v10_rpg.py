@@ -307,7 +307,7 @@ void world_drop_item(Game *g, int item, int count, float x, float y)
     if body_start < 0: raise SystemExit("game.c: abertura de world_update não encontrada")
     body = s[body_start + 1:]
     if "pickup_drop(g);" not in body[:700]:
-        s = s[:body_start + 1] + "\n    if (pickup_drop(g)) return;\n" + s[body_start + 1:]
+        s = s[:body_start + 1] + "\n    (void)pickup_drop(g);\n" + s[body_start + 1:]
     # Tick timers after combat so newly created drops persist for at least a full frame.
     if "loot_tick(g);" not in s:
         s = once(s, "combat_update(g, dt);", "combat_update(g, dt);\n    loot_tick(g);", "timer dos drops")
