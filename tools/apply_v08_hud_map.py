@@ -447,6 +447,12 @@ def map_source(s):
 edit("tools/mapas.py", map_source)
 
 def horse_source(s):
+    s = once(s, "#define FIELD_Y0 2\n#define FIELD_Y1 43",
+                "#define FIELD_Y0 6\n#define FIELD_Y1 47", "horse pasture bounds")
+    s = once(s, "static const int centers[HORSE_BAND_COUNT][2] = {{75, 12}, {124, 10}, {168, 15}};",
+                "static const int centers[HORSE_BAND_COUNT][2] = {{75, 15}, {124, 25}, {168, 36}};", "relocated horse herds")
+    s = once(s, "a->y = (float)(5 + (i * 11) % 28) * 16.0f;",
+                "a->y = (float)(9 + (i * 11) % 28) * 16.0f;", "relocated fauna")
     s = once(s,
         '            h->breed = HORSE_BREED_MANGALARGA_MARCHADOR;',
         '            h->breed = (uint8_t)(rng_next(&seed) % HORSE_BREED_COUNT);',
