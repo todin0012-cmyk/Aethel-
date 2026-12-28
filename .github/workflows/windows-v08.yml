@@ -1,0 +1,125 @@
+name: Build AETHEL Windows v0.8
+
+on:
+  push:
+    branches:
+      - pc-hud-v08
+    paths:
+      - 'tools/apply_v08_hud_map.py'
+      - '.github/workflows/windows-v08.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: pc-hud-v08
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-sdl3
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-pillow
+            make
+            patch
+            unzip
+            p7zip
+
+      - name: Extract native Windows source
+        run: |
+          set -euxo pipefail
+          mkdir -p _source
+          unzip -q AETHEL_v0.6_Windows_Port.zip -d _source
+          AETHEL_SOURCE="$(find _source -type f -name CMakeLists.txt -not -path '*/build/*' -not -path '*/tools/teste_emulador/*' | while read f; do d="$(dirname "$f")"; if [ -f "$d/README-WINDOWS.txt" ]; then echo "$d"; break; fi; done)"
+          test -n "$AETHEL_SOURCE"
+          echo "AETHEL_SOURCE=$AETHEL_SOURCE" >> "$GITHUB_ENV"
+
+      - name: Restore native PC controls and readable interface
+        run: |
+          set -euxo pipefail
+          python -c "import base64,zlib; open('tools/apply_windows_pc_patch.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_windows_pc_patch.py.zlib.b64','rb').read())))"
+          python tools/apply_windows_pc_patch.py "$AETHEL_SOURCE"
+
+      - name: Fix transparent sprite rendering
+        run: python tools/fix_windows_sprite_render.py "$AETHEL_SOURCE"
+
+      - name: Restore widescreen and terrain relief
+        run: |
+          set -euxo pipefail
+          python -c "import base64,zlib; open('tools/apply_windows_widescreen_relief.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_windows_widescreen_relief.py.zlib.b64','rb').read())))"
+          python tools/apply_windows_widescreen_relief.py "$AETHEL_SOURCE"
+
+      - name: Restore expanded fields and creature artwork
+        run: |
+          set -euxo pipefail
+          python -c "import base64,zlib; open('tools/apply_fields_and_art_upgrade.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_fields_and_art_upgrade.py.zlib.b64','rb').read())))"
+          python tools/apply_fields_and_art_upgrade.py "$AETHEL_SOURCE"
+          python tools/fix_weapon_icon_mapping.py "$AETHEL_SOURCE"
+
+      - name: Integrate horse and fauna expansion
+        run: |
+          set -euxo pipefail
+          python -c "import base64,lzma; open('aethel_pc_horse.patch','wb').write(lzma.decompress(base64.b64decode(open('tools/pc_horse_expansion.patch.xz.b64','rb').read())))"
+          if patch --batch --forward --fuzz=0 -p1 -d "$AETHEL_SOURCE" < aethel_pc_horse.patch; then
+            echo "Horse expansion patch applied cleanly."
+          else
+            echo "Continuing to the integration repair step for overlapping legacy hunks."
+          fi
+          python tools/repair_v07_horse_integration.py "$AETHEL_SOURCE"
+
+      - name: Apply AETHEL v0.8 HUD, compass, map and breed changes
+        run: |
+          set -euxo pipefail
+          python tools/apply_v08_hud_map.py "$AETHEL_SOURCE"
+
+      - name: Regenerate world maps and pixel-art atlas
+        run: |
+          set -euxo pipefail
+          python "$AETHEL_SOURCE/tools/mapas.py"
+          python "$AETHEL_SOURCE/tools/assets.py"
+          sed -i '1s/v0.6/v0.8/' "$AETHEL_SOURCE/README-WINDOWS.txt"
+
+      - name: Run gameplay logic regression tests
+        run: |
+          set -euxo pipefail
+          make -C "$AETHEL_SOURCE/tests" clean run
+
+      - name: Compile native Windows executable
+        run: |
+          set -euxo pipefail
+          cmake -S "$AETHEL_SOURCE" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          test -s build/dist/AETHEL.exe
+          file build/dist/AETHEL.exe
+          sha256sum build/dist/AETHEL.exe | tee AETHEL-Windows-v0.8.0-SHA256.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AETHEL-v0.8.0-EXE
+          path: |
+            build/dist/AETHEL.exe
+            AETHEL-Windows-v0.8.0-SHA256.txt
+          if-no-files-found: error
+
+      - name: Publish the EXE as a GitHub release asset
+        shell: pwsh
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          gh release create AETHEL-v0.8.0 build/dist/AETHEL.exe --repo $env:GITHUB_REPOSITORY --title "AETHEL v0.8.0 — Windows" --notes "Native Windows build with a clean HUD, full map menu, compass waypoint, expanded pasture and five horse breeds."
