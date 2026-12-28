@@ -540,30 +540,34 @@ edit("src/inventory/shop.c", shop_source)
 # 4) Magia pelas mãos e loot real ao derrotar criaturas.
 # ---------------------------------------------------------------------
 def combat_source(s):
-    s = once(s,
-             "typedef struct { int hp, atk, xp, coins, mat, reach; float speed; } FoeDef;\n"
-             "static const FoeDef FOES[FOE_TYPES] = {\n"
-             "    {18, 8, 12, 4, MAT_GEL, 14, 30},      {30, 13, 22, 7, MAT_LEATHER, 16, 56},\n"
-             "    {40, 15, 28, 12, MAT_IRON, 18, 42},   {48, 17, 35, 15, MAT_IRON, 18, 34},\n"
-             "    {200, 26, 200, 100, MAT_IRON, 30, 40},\n"
-             "};\n"
-             "const char *const FOE_NAMES[FOE_TYPES] = {\"Gosma\", \"Lobo\", \"Goblin\", \"Esqueleto\", \"Chefe goblin\"};",
-             "typedef struct { int hp, atk, xp, coins, mat, reach; float speed; int drop_lo, drop_hi, drop_chance; } FoeDef;\n"
-             "static const FoeDef FOES[FOE_TYPES] = {\n"
-             "    {18, 8, 12, 4, MAT_GEL, 14, 30, 0, 14, 24},\n"
-             "    {30, 13, 22, 7, MAT_LEATHER, 16, 56, 15, 29, 35},\n"
-             "    {40, 15, 28, 12, MAT_IRON, 18, 42, 30, 44, 42},\n"
-             "    {48, 17, 35, 15, MAT_IRON, 18, 34, 60, 74, 48},\n"
-             "    {200, 26, 200, 100, MAT_IRON, 30, 40, 90, 104, 100},\n"
-             "    {58, 17, 48, 20, MAT_LEATHER, 20, 44, 30, 59, 46},\n"
-             "    {52, 20, 65, 26, MAT_GEL, 24, 30, 45, 74, 52},\n"
-             "    {145, 25, 120, 48, MAT_IRON, 26, 23, 75, 99, 72},\n"
-             "    {92, 24, 105, 38, MAT_GEL, 22, 49, 60, 89, 66},\n"
-             "    {460, 40, 600, 280, MAT_IRON, 36, 42, 90, 104, 100},\n"
-             "};\n"
-             "const char *const FOE_NAMES[FOE_TYPES] = {\"Gosma\", \"Lobo\", \"Goblin\", \"Esqueleto\", \"Chefe goblin\",\n"
-             "    \"Saqueador\", \"Xamã\", \"Golem\", \"Espectro\", \"Guardião da Cripta\"};",
-             "novos monstros e tabelas de loot")
+    foe_type_pos = s.find("FoeDef")
+    foe_struct_start = s.rfind("typedef struct", 0, foe_type_pos)
+    foe_names_start = s.find("const char *const FOE_NAMES[FOE_TYPES]", foe_type_pos)
+    foe_names_end = s.find(";", foe_names_start) + 1
+    if min(foe_struct_start, foe_names_start) < 0 or foe_names_end <= foe_names_start:
+        raise SystemExit("FoeDef: tabela de monstros não encontrada")
+    foe_defs = """typedef struct {
+    int hp, atk, xp, coins, mat, reach;
+    float speed;
+    int drop_lo, drop_hi, drop_chance;
+} FoeDef;
+static const FoeDef FOES[FOE_TYPES] = {
+    {18, 8, 12, 4, MAT_GEL, 14, 30, 0, 14, 24},
+    {30, 13, 22, 7, MAT_LEATHER, 16, 56, 15, 29, 35},
+    {40, 15, 28, 12, MAT_IRON, 18, 42, 30, 44, 42},
+    {48, 17, 35, 15, MAT_IRON, 18, 34, 60, 74, 48},
+    {200, 26, 200, 100, MAT_IRON, 30, 40, 90, 104, 100},
+    {58, 17, 48, 20, MAT_LEATHER, 20, 44, 30, 59, 46},
+    {52, 20, 65, 26, MAT_GEL, 24, 30, 45, 74, 52},
+    {145, 25, 120, 48, MAT_IRON, 26, 23, 75, 99, 72},
+    {92, 24, 105, 38, MAT_GEL, 22, 49, 60, 89, 66},
+    {460, 40, 600, 280, MAT_IRON, 36, 42, 90, 104, 100},
+};
+const char *const FOE_NAMES[FOE_TYPES] = {
+    "Gosma", "Lobo", "Goblin", "Esqueleto", "Chefe goblin",
+    "Saqueador", "Xamã", "Golem", "Espectro", "Guardião da Cripta"
+};"""
+    s = s[:foe_struct_start] + foe_defs + s[foe_names_end:]
     s = s.replace("if (m->foes[i].type == FOE_CHIEF && g->chief_dead)", 
                   "if ((m->foes[i].type == FOE_CHIEF && g->chief_dead) ||\n"
                   "            (m->foes[i].type == FOE_DUNGEON_BOSS && g->dungeon_boss_dead))")
