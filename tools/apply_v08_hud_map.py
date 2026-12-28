@@ -431,14 +431,14 @@ edit("tools/arte_criaturas.py", art_source)
 
 def map_source(s):
     s = once(s, "fx0, fy0, fw, fh = 60, 0, 132, 36",
-                "fx0, fy0, fw, fh = 60, 0, 132, 44", "larger field dimensions")
+                "fx0, fy0, fw, fh = 60, 4, 132, 44", "larger relocated field dimensions")
     s = once(s, "for yy in range(20, 36): field[yy][64] = \":\"",
                 "for yy in range(28, 44): field[yy][64] = \":\"", "longer southern trail")
     s = once(s, "field[35][64] = \":\"\n    field[34][64] = \":\"",
                 "field[43][64] = \":\"\n    field[42][64] = \":\"", "field exit")
     s = once(s, '(60, 0, 191, 35, "Campos Verdes", 0, 0)',
-                '(60, 0, 191, 43, "Campos Verdes", 0, 0)', "map field region")
-    # New ponds and a small grove make the enlarged pasture feel like a region rather than a flat rectangle.
+                '(60, 4, 191, 47, "Campos Verdes", 0, 0)', "map field region")
+    # The larger field is shifted south four tiles, with extra water pockets in its east pasture.
     s = once(s,
         'for cx, cy, rx, ry in ((82, 18, 7, 4), (170, 30, 8, 5), (118, 48, 4, 3), (48, 20, 3, 5),',
         'for cx, cy, rx, ry in ((82, 18, 7, 4), (170, 30, 8, 5), (118, 48, 4, 3), (48, 20, 3, 5),',
