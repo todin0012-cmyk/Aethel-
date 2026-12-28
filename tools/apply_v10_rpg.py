@@ -729,7 +729,7 @@ edit("src/world/map.c", map_source)
 # 6) Visual: loincloth by default, armor pixels when each slot is equipped.
 # ---------------------------------------------------------------------
 def compose_source(s):
-    s = s.replace('#include "aethel/compose.h"', '#include "aethel/compose.h"\n#include "aethel/game.h"', 1)
+    s = s.replace('#include "aethel/compose.h"', '#include "aethel/compose.h"\n#include "aethel/game.h"\nstatic void hero_gear_pixels(uint32_t *cell, const Character *c, int frame);', 1)
     anchor = "/* NPCs: 2 por linha, 4 direções cada */"
     visual = r'''
 /* Roupa inicial simples e pequenas camadas de equipamento. Os sprites
