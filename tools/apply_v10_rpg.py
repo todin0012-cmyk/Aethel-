@@ -119,7 +119,10 @@ def map_header(s):
             pos = re.search(rf"\b{enum_name.replace('Id','')}_COUNT\b|\b[A-Z_]+_TYPES\b|\b[A-Z_]+_COUNT\b", body)
             if not pos:
                 raise SystemExit(enum_name + ": marcador COUNT/TYPES não encontrado")
-            body = body[:pos.start()] + ", " + ", ".join(missing) + body[pos.start():]
+            prefix = body[:pos.start()].rstrip()
+            suffix = body[pos.start():].lstrip()
+            separator = " " if prefix.endswith(",") else ", "
+            body = prefix + separator + ", ".join(missing) + ", " + suffix
         return source[:m.start(2)] + body + source[m.end(2):]
     s = append_before_count(s, "MapId", ["MAP_GOBLIN_CAMP", "MAP_BANDIT_CAMP", "MAP_DUNGEON"])
     s = append_before_count(s, "FoeType", ["FOE_RAIDER", "FOE_SHAMAN", "FOE_GOLEM", "FOE_WRAITH", "FOE_DUNGEON_BOSS"])
