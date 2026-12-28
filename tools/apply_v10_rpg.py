@@ -918,49 +918,74 @@ void render_inventory(const Game *g)
 }
 '''
     s = s[:a] + inv + s[b:]
-    # Shop list pages; at most ten visible products at once.
-    s = s.replace("const Weapon *wp = &WEAPONS[it->id];\n        int y = 104 + i * 26;",
-                  "const Weapon *wp = it->id < WEAPON_COUNT ? &WEAPONS[it->id] : 0;\n"
-                  "        int first = (g->menu / SHOP_ROWS) * SHOP_ROWS;\n"
-                  "        if (i < first || i >= first + SHOP_ROWS) continue;\n"
-                  "        int y = 104 + (i - first) * 26;")
-    old = '''        case ITEM_EQUIP:
-        case ITEM_BUY:
-        case ITEM_CRAFT: /* colunas fixas: acentos não desalinham */
-            text_plain(52, y, 1, UI_INK, wp->name);
-            snprintf(line, sizeof line, "atq %d", wp->atk);
-            text_plain(250, y, 1, UI_INK, line);
-            if (it->kind == ITEM_EQUIP)
-                snprintf(action, sizeof action, c->weapon == it->id ? "em uso" : "equipar");
-            else if (it->kind == ITEM_BUY)
-                snprintf(action, sizeof action, "comprar $%d", it->price);
-            else
-                snprintf(action, sizeof action, "fabricar %dF %dC %dG", wp->mats[0], wp->mats[1], wp->mats[2]);
-            text_plain(350, y, 1, UI_INK, action);
-            continue;'''
-    new = '''        case ITEM_EQUIP:
-        case ITEM_BUY:
-        case ITEM_CRAFT:
+    shop = r'''
+static void shop_screen(const Game *g)
+{
+    static const char *const titles[4] = {"Forja do Bram", "Loja da Mirela", "Estábulo da Nara", "Fazenda do Otto"};
+    const Character *c = &g->slot[0].ch;
+    ShopItem items[SHOP_MAX];
+    int n = shop_items(g, items), w = gfx_screen_w(), h = gfx_screen_h();
+    int pages = (n + SHOP_ROWS - 1) / SHOP_ROWS;
+    int page = g->menu / SHOP_ROWS;
+    if (page >= pages) page = pages - 1;
+    if (page < 0) page = 0;
+    int first = page * SHOP_ROWS;
+    char line[120], action[72];
+    ui_panel(24, 20, w - 48, h - 40);
+    text_plain(48, 36, 2, 0x9a3a18, titles[g->shop]);
+    snprintf(line, sizeof line, "Moedas %d  Poções %d  Ferro %d  Couro %d  Gel %d",
+             c->coins, c->potions, c->mats[0], c->mats[1], c->mats[2]);
+    text_plain(48, 76, 1, UI_INK, line);
+    for (int row = 0; row < SHOP_ROWS; ++row) {
+        int i = first + row;
+        if (i >= n) break;
+        const ShopItem *it = &items[i];
+        int y = 104 + row * 26;
+        if (i == g->menu) gfx_fill(44, y - 4, w - 88, 24, 0xe8c070, 128);
+        action[0] = '\0';
+        if (it->kind == ITEM_EQUIP || it->kind == ITEM_BUY || it->kind == ITEM_CRAFT) {
             if (it->id < WEAPON_COUNT) {
+                const Weapon *wp = &WEAPONS[it->id];
                 text_plain(52, y, 1, UI_INK, wp->name);
-                snprintf(line, sizeof line, "atq %d", wp->atk);
+                snprintf(line, sizeof line, "ATQ %d", wp->atk);
                 text_plain(250, y, 1, UI_INK, line);
-                if (it->kind == ITEM_EQUIP) snprintf(action, sizeof action, c->weapon == it->id ? "em uso" : "equipar");
-                else if (it->kind == ITEM_BUY) snprintf(action, sizeof action, "comprar $%d", it->price);
-                else snprintf(action, sizeof action, "fabricar %dF %dC %dG", wp->mats[0], wp->mats[1], wp->mats[2]);
-            } else {
-                text_plain(52, y, 1, UI_INK, ITEMS[it->id].name);
-                snprintf(line, sizeof line, "DEF %d  MAG %d", ITEMS[it->id].defense, ITEMS[it->id].magic);
+                if (it->kind == ITEM_EQUIP)
+                    snprintf(action, sizeof action, "%s", c->weapon == it->id ? "em uso" : "equipar");
+                else if (it->kind == ITEM_BUY)
+                    snprintf(action, sizeof action, "comprar $%d", it->price);
+                else
+                    snprintf(action, sizeof action, "fabricar %dF %dC %dG", wp->mats[0], wp->mats[1], wp->mats[2]);
+            } else if (it->id >= IT_GEAR_FIRST && it->id < ITEM_DEFS) {
+                const ItemDef *gear = &ITEMS[it->id];
+                text_plain(52, y, 1, UI_INK, gear->name);
+                snprintf(line, sizeof line, "ATQ %d  DEF %d  MAG %d", gear->atk, gear->defense, gear->magic);
                 text_plain(250, y, 1, UI_INK, line);
-                if (it->kind == ITEM_EQUIP) snprintf(action, sizeof action, "equipado / trocar");
-                else snprintf(action, sizeof action, "comprar $%d", it->price);
+                int equipped = c->gear[gear->gear_slot] == it->id;
+                if (it->kind == ITEM_EQUIP)
+                    snprintf(action, sizeof action, "%s", equipped ? "em uso" : "equipar");
+                else
+                    snprintf(action, sizeof action, "comprar $%d", it->price);
             }
-            text_plain(350, y, 1, UI_INK, action);
-            continue;'''
-    s = once(s, old, new, "ferreiro mostra armas e armaduras")
-    s = s.replace("text_plain(48, h - 50, 1, UI_MUTED, \"X: escolher    Círculo: sair\");",
-                  "snprintf(line, sizeof line, \"X: escolher   Página %d/%d   Círculo: sair\", g->menu / SHOP_ROWS + 1, (n + SHOP_ROWS - 1) / SHOP_ROWS);\n"
-                  "    text_plain(48, h - 50, 1, UI_MUTED, line);")
+            text_plain(440, y, 1, UI_INK, action);
+            continue;
+        }
+        switch (it->kind) {
+        case ITEM_POTION: snprintf(line, sizeof line, "Poção   $%d", it->price); break;
+        case ITEM_SELL:
+            snprintf(line, sizeof line, "Vender %s +$%d (você tem %d)",
+                     MAT_NAMES[it->id], it->price, c->mats[it->id]);
+            break;
+        case ITEM_HORSE: snprintf(line, sizeof line, c->horse ? "Cavalo (já é seu)" : "Cavalo  $%d", it->price); break;
+        default: snprintf(line, sizeof line, "Pão fresco (cura tudo)  $%d", it->price); break;
+        }
+        text_plain(52, y, 1, UI_INK, line);
+    }
+    snprintf(line, sizeof line, "X: escolher   Página %d/%d   Círculo: sair", page + 1, pages);
+    text_plain(48, h - 50, 1, UI_MUTED, line);
+}
+'''
+    s, shop_hits = re.subn(r"static void shop_screen\\(const Game \\*g\\)\\s*\\{.*?\\n\\}", shop, s, count=1, flags=re.S)
+    if shop_hits != 1: raise SystemExit("shop_screen: função original não encontrada")
     return s
 edit("src/interface/hud.c", hud_source)
 
