@@ -767,6 +767,14 @@ static void hero_gear_pixels(uint32_t *cell, const Character *c, int frame)
 
 '''
     s = once(s, anchor, visual + anchor, "camadas visuais de roupa e armadura")
+    # Classes legadas tinham túnicas e calças pintadas na própria paleta. Sem
+    # equipamento, todas essas cores viram pele; só a tanga inicial permanece.
+    naked = """    for (int role = 12; role < ROLE_COUNT; ++role)
+        colors[role] = colors[ROLE_SKIN + ((role - 12) % 3)];
+"""
+    s = once(s, "    memset(dst, 0, HERO_TEX * HERO_TEX * sizeof *dst);",
+             naked + "    memset(dst, 0, HERO_TEX * HERO_TEX * sizeof *dst);",
+             "remover roupa de classe do personagem inicial")
     old = '''            frame(cell, HERO_TEX, RACE_RECIPE[c->race][recipe_dir[d]], 2, colors, bob[f] + small, d == 2);
         }
 }'''
