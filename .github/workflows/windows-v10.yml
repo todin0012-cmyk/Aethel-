@@ -1,18 +1,19 @@
-name: Inspect AETHEL v1.0 source base
+name: Build AETHEL Windows v1.0
 
 on:
   push:
     branches:
       - pc-rpg-loot-dungeons-v10
     paths:
-      - 'tools/inspect_v10_source.py'
+      - 'tools/apply_v10_rpg.py'
       - '.github/workflows/windows-v10.yml'
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  inspect:
+  windows:
     runs-on: windows-latest
     defaults:
       run:
@@ -67,6 +68,13 @@ jobs:
       - name: Restore expanded fields and creature artwork
         run: |
           set -euxo pipefail
+          python -c "import base64,zlib; open('tools/apply_fields_and_art_upgrade.py','wb').write(zlib.decompress(base64.b64decode(open('tools/apply_fields_and_art_upgrade.py.zlib.b64','rb').read())))"
+          python tools/apply_fields_and_art_upgrade.py "$AETHEL_SOURCE"
+          python tools/fix_weapon_icon_mapping.py "$AETHEL_SOURCE"
+
+      - name: Integrate horse and fauna expansion
+        run: |
+          set -euxo pipefail
           python -c "import base64,lzma; open('aethel_pc_horse.patch','wb').write(lzma.decompress(base64.b64decode(open('tools/pc_horse_expansion.patch.xz.b64','rb').read())))"
           if patch --batch --forward --fuzz=0 -p1 -d "$AETHEL_SOURCE" < aethel_pc_horse.patch; then
             echo "Horse expansion patch applied cleanly."
@@ -75,12 +83,57 @@ jobs:
           fi
           python tools/repair_v07_horse_integration.py "$AETHEL_SOURCE"
 
-      - name: Apply AETHEL v0.8 and v0.9 changes
+      - name: Apply AETHEL v0.8 HUD, map and breed base
         run: |
           set -euxo pipefail
           python tools/apply_v08_hud_map.py "$AETHEL_SOURCE"
+
+      - name: Apply AETHEL v0.9 mouse, horse and animal improvements
+        run: |
+          set -euxo pipefail
           python tools/apply_v09_horse_mouse.py "$AETHEL_SOURCE"
+
+      - name: Regenerate maps and the enlarged pixel-art atlas
+        run: |
+          set -euxo pipefail
           python "$AETHEL_SOURCE/tools/mapas.py"
           python "$AETHEL_SOURCE/tools/assets.py"
-      - name: Inspect implementation points
-        run: python tools/inspect_v10_source.py
+          sed -i '1s/v0.6/v1.0/' "$AETHEL_SOURCE/README-WINDOWS.txt"
+
+      - name: Apply classless RPG, equipment, camps and dungeon overhaul
+        run: |
+          set -euxo pipefail
+          python tools/apply_v10_rpg.py "$AETHEL_SOURCE"
+
+      - name: Run gameplay and loot regression tests
+        run: |
+          set -euxo pipefail
+          make -C "$AETHEL_SOURCE/tests" clean run
+
+      - name: Compile native Windows executable
+        run: |
+          set -euxo pipefail
+          cmake -S "$AETHEL_SOURCE" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          test -s build/dist/AETHEL.exe
+          file build/dist/AETHEL.exe
+          sha256sum build/dist/AETHEL.exe | tee AETHEL-Windows-v1.0.0-SHA256.txt
+
+      - name: Export direct EXE transfer copy
+        run: |
+          set -euxo pipefail
+          cp build/dist/AETHEL.exe AETHEL-v1.0.0.exe
+          gitexe="/c/Program Files/Git/cmd/git.exe"
+          "$gitexe" config user.name "github-actions[bot]"
+          "$gitexe" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          "$gitexe" add AETHEL-v1.0.0.exe AETHEL-Windows-v1.0.0-SHA256.txt
+          "$gitexe" commit -m "Export AETHEL v1.0 Windows executable"
+          "$gitexe" push --force origin HEAD:refs/heads/v10-exe-transfer
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AETHEL-v1.0.0-EXE
+          path: |
+            build/dist/AETHEL.exe
+            AETHEL-Windows-v1.0.0-SHA256.txt
+          if-no-files-found: error
