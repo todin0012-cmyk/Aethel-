@@ -563,6 +563,12 @@ tests = tests.replace(
     "CHECK(g.horses[0].breed == HORSE_BREED_MANGALARGA_MARCHADOR);",
     "CHECK(g.horses[0].breed < HORSE_BREED_COUNT);"
 )
+tests = tests.replace(
+    "        CHECK(bfs(&WORLD, WORLD.spawn_tx, WORLD.spawn_ty, WORLD.foes[i].tx, WORLD.foes[i].ty, path) >= 0);",
+    "        int reachable = bfs(&WORLD, WORLD.spawn_tx, WORLD.spawn_ty, WORLD.foes[i].tx, WORLD.foes[i].ty, path);\\n"
+    "        if (reachable < 0) fprintf(stderr, \\"UNREACHABLE FOE type=%d tile=%d,%d char=%c\\\\n\\", WORLD.foes[i].type, WORLD.foes[i].tx, WORLD.foes[i].ty, map_char(&WORLD, WORLD.foes[i].tx, WORLD.foes[i].ty));\\n"
+    "        CHECK(reachable >= 0);"
+)
 test_path.write_text(tests, encoding="utf-8", newline="\n")
 
 # Ensure the regenerated map's new region has correct bounds and the world build is visibly v0.8.
