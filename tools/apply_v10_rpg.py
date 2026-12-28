@@ -480,7 +480,7 @@ int shop_items(const Game *g, ShopItem *o)
         for (int i = 0; i < MAT_COUNT; ++i) o[n++] = (ShopItem){ITEM_SELL, i, SELL_PRICE[i]};
         break;
     case SHOP_STABLE:
-        o[n++] = (ShopItem){ITEM_HORSE, 0, 60};
+        /* Montaria continua sendo domada nos Grandes Campos. */
         break;
     default:
         break;
@@ -661,10 +661,10 @@ def map_data_source(s):
     m = re.search(r"static const MapProp PROPS\[\] = \{(.*?)\};", s, re.S)
     if not m: raise SystemExit("maps_data.c: PROPS não encontrado")
     extra_props = (
-        ", {OBJ_STALL, 168, 78, 3, 2}, {OBJ_GLOW, 174, 79, 1, 1}, "
-        "{OBJ_BARREL, 180, 82, 1, 1}, {OBJ_HAY, 185, 80, 2, 1}, "
-        "{OBJ_STALL, 9, 80, 3, 2}, {OBJ_GLOW, 15, 81, 1, 1}, "
-        "{OBJ_BARREL, 22, 84, 1, 1}, {OBJ_HAY, 27, 82, 2, 1}, "
+        ", {OBJ_STALL, 96, 4, 3, 2}, {OBJ_GLOW, 102, 5, 1, 1}, "
+        "{OBJ_BARREL, 106, 9, 1, 1}, {OBJ_HAY, 108, 4, 2, 1}, "
+        "{OBJ_STALL, 176, 7, 3, 2}, {OBJ_GLOW, 182, 8, 1, 1}, "
+        "{OBJ_BARREL, 188, 12, 1, 1}, {OBJ_HAY, 184, 15, 2, 1}, "
         "{OBJ_PILLAR, 31, 8, 1, 1}, {OBJ_PILLAR, 47, 8, 1, 1}, "
         "{OBJ_ALTAR, 38, 13, 2, 2}, {OBJ_PILLAR_BROKEN, 30, 16, 1, 1}"
     )
@@ -672,10 +672,10 @@ def map_data_source(s):
     fm = re.search(r"static const MapFoe WFOES\[\] = \{(.*?)\};", s, re.S)
     if not fm: raise SystemExit("maps_data.c: WFOES não encontrado")
     add = (
-        ", {FOE_GOBLIN, 166, 78}, {FOE_GOBLIN, 176, 83}, "
-        "{FOE_SHAMAN, 183, 84}, {FOE_RAIDER, 170, 88}, {FOE_GOBLIN, 181, 89}, "
-        "{FOE_RAIDER, 8, 78}, {FOE_GOBLIN, 13, 80}, "
-        "{FOE_WOLF, 24, 87}, {FOE_SHAMAN, 27, 81}, "
+        ", {FOE_GOBLIN, 94, 9}, {FOE_GOBLIN, 109, 8}, "
+        "{FOE_SHAMAN, 112, 12}, {FOE_RAIDER, 100, 13}, {FOE_GOBLIN, 106, 15}, "
+        "{FOE_RAIDER, 174, 12}, {FOE_GOBLIN, 184, 18}, "
+        "{FOE_WOLF, 188, 10}, {FOE_SHAMAN, 178, 15}, "
         "{FOE_SKELETON, 31, 7}, {FOE_WRAITH, 35, 10}, {FOE_SKELETON, 42, 11}, "
         "{FOE_GOLEM, 33, 15}, {FOE_WRAITH, 45, 16}, {FOE_SKELETON, 38, 18}, "
         "{FOE_DUNGEON_BOSS, 40, 13}"
@@ -689,9 +689,9 @@ def map_data_source(s):
         {132, 48, 191, 95, "Bosque das Brumas", 0, 1},
         {0, 46, 56, 95, "Pedralva", 1, 0},
         {0, 0, 56, 38, "Colinas Cinzentas", 0, 1},
-        {54, 39, 73, 95, "Grandes Campos", 0, 1},
-        {166, 73, 191, 95, "Acampamento Goblin", 0, 1},
-        {6, 77, 29, 95, "Acampamento dos Saqueadores", 0, 1},
+        {60, 0, 191, 35, "Grandes Campos", 0, 0},
+        {92, 3, 114, 16, "Acampamento Goblin", 0, 1},
+        {172, 3, 191, 19, "Acampamento dos Saqueadores", 0, 1},
         {30, 6, 48, 20, "Cripta dos Antigos", 0, 1}
     };"""
     s, region_hits = re.subn(r"const MapRegion REGIONS\[MAP_COUNT\]\s*=\s*\{.*?\};", new_region, s, count=1, flags=re.S)
@@ -706,8 +706,8 @@ def map_source(s):
     fn = r'''
 int region_at(int tx, int ty)
 {
-    if (tx >= 166 && tx <= 191 && ty >= 73 && ty <= 95) return MAP_GOBLIN_CAMP;
-    if (tx >= 6 && tx <= 29 && ty >= 77 && ty <= 95) return MAP_BANDIT_CAMP;
+    if (tx >= 92 && tx <= 114 && ty >= 3 && ty <= 16) return MAP_GOBLIN_CAMP;
+    if (tx >= 172 && tx <= 191 && ty >= 3 && ty <= 19) return MAP_BANDIT_CAMP;
     if (tx >= 30 && tx <= 48 && ty >= 6 && ty <= 20) return MAP_DUNGEON;
     for (int i = 0; i < MAP_COUNT - 3; ++i)
         if (tx >= REGIONS[i].x0 && tx <= REGIONS[i].x1 && ty >= REGIONS[i].y0 && ty <= REGIONS[i].y1)
@@ -1027,7 +1027,14 @@ def tests_source(s):
     s = s.replace("CHECK(c->stat[ST_INT] == CLASSES[CLASS_MAGE].base[ST_INT] + RACE_BONUS[RACE_ELF][ST_INT] + 6);",
                   "CHECK(c->stat[ST_INT] == CLASSES[CLASS_MAGE].base[ST_INT] + RACE_BONUS[RACE_ELF][ST_INT]);")
     s = s.replace("CHECK(c->skill_points == 2);", "CHECK(c->skill_points == 4);")
+    s = s.replace("CHECK(lv.level == 3 && lv.xp == 5 && lv.skill_points == 2);",
+                  "CHECK(lv.level == 3 && lv.xp == 5 && lv.skill_points == 4);")
+    s = s.replace("CHECK(lv.stat[ST_INT] == ch[CLASS_MAGE].stat[ST_INT] + 6);",
+                  "CHECK(lv.stat[ST_INT] == ch[CLASS_MAGE].stat[ST_INT]);")
+    s = s.replace("h->cls == CLASS_ROGUE", "h->cls == CLASS_WARRIOR")
     s = s.replace("CHECK(h->cls == CLASS_WARRIOR);", "CHECK(h->cls == CLASS_WARRIOR); /* paleta visual; classe não é escolhida */")
+    s = s.replace("CHECK(g.slot[0].body.speed == CLASSES[CLASS_ROGUE].speed);",
+                  "CHECK(fabsf(g.slot[0].body.speed - hero_move_speed(h)) < 0.01f);")
     s = s.replace("CHECK(fabsf(g.slot[0].body.speed - CLASSES[CLASS_ROGUE].speed) < 0.01f);",
                   "CHECK(fabsf(g.slot[0].body.speed - hero_move_speed(h)) < 0.01f);")
     s = s.replace("CHECK(shop_items(&g, items) == WEAPON_COUNT);",
