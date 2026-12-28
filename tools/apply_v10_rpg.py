@@ -8,7 +8,13 @@ def read(rel):
     p = root / rel
     if not p.is_file():
         raise SystemExit("Arquivo ausente: " + rel)
-    return p.read_text(encoding="utf-8")
+    raw = p.read_bytes()
+    for encoding in ("utf-8", "cp1252", "latin-1"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            pass
+    raise SystemExit("Não foi possível decodificar: " + rel)
 
 def write(rel, value):
     (root / rel).write_text(value, encoding="utf-8", newline="\n")
