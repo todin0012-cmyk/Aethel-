@@ -566,7 +566,7 @@ static void hud_taming(const Game *g)
     new='''    else if (g->map == MAP_FIELDS && g->has_lasso)
         snprintf(line, sizeof line, "Aproxime-se com calma e clique no cavalo");
     else if (g->slot[0].ch.horse)
-        snprintf(line, sizeof line, "E / Clique no cavalo: montar   F: chamar montaria");
+        snprintf(line, sizeof line, "Clique no cavalo: montar   F: chamar montaria");
     else
         return;'''
     s=once(s,old,new,"horse call HUD prompt")
