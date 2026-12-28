@@ -67,22 +67,23 @@ def game_header(s):
              "#define MAX_POPS 6\n"
              "typedef struct { int active, item, count, timer; float x, y; } GroundDrop;",
              "estrutura de drop")
-    s = once(s,
-             "typedef enum { CAT_WEAPON, CAT_USE, CAT_MATERIAL, CAT_KEY } ItemCategory;\n"
-             "enum { INV_TABS = 5, INV_COLS = 7, INV_ROWS = 3 };\n"
-             "typedef struct { const char *name, *desc; ItemCategory cat; int icon, ref; } ItemDef;\n"
-             "enum { IT_POTION = WEAPON_COUNT, IT_IRON, IT_LEATHER, IT_GEL, IT_HERB, IT_CRATE, IT_FRAGMENT, IT_HORSE, ITEM_DEFS };",
-             "typedef enum { CAT_WEAPON, CAT_USE, CAT_MATERIAL, CAT_KEY, CAT_EQUIPMENT } ItemCategory;\n"
-             "enum { INV_TABS = 6, INV_COLS = 8, INV_ROWS = 4, INV_PAGE_SIZE = INV_COLS * INV_ROWS, SHOP_ROWS = 10 };\n"
-             "typedef struct {\n"
-             "    const char *name,*desc; ItemCategory cat; int icon,ref;\n"
-             "    int gear_slot,atk,defense,magic,rarity,price;\n"
-             "} ItemDef;\n"
-             "enum {\n"
-             "    IT_POTION = WEAPON_COUNT, IT_IRON, IT_LEATHER, IT_GEL, IT_HERB, IT_CRATE, IT_FRAGMENT, IT_HORSE,\n"
-             "    IT_GEAR_FIRST, IT_GEAR_COUNT = 105, ITEM_DEFS = IT_GEAR_FIRST + IT_GEAR_COUNT\n"
-             "};",
-             "catálogo de 105 peças de equipamento")
+    item_start = s.find("typedef enum { CAT_WEAPON")
+    item_end = s.find("extern const ItemDef ITEMS[ITEM_DEFS];", item_start)
+    if item_start < 0 or item_end < 0:
+        raise SystemExit("catálogo de itens: limites da declaração não encontrados")
+    item_end += len("extern const ItemDef ITEMS[ITEM_DEFS];")
+    item_defs = """typedef enum { CAT_WEAPON, CAT_USE, CAT_MATERIAL, CAT_KEY, CAT_EQUIPMENT } ItemCategory;
+enum { INV_TABS = 6, INV_COLS = 8, INV_ROWS = 4, INV_PAGE_SIZE = INV_COLS * INV_ROWS, SHOP_ROWS = 10 };
+typedef struct {
+    const char *name, *desc; ItemCategory cat; int icon, ref;
+    int gear_slot, atk, defense, magic, rarity, price;
+} ItemDef;
+enum {
+    IT_POTION = WEAPON_COUNT, IT_IRON, IT_LEATHER, IT_GEL, IT_HERB, IT_CRATE, IT_FRAGMENT, IT_HORSE,
+    IT_GEAR_FIRST, IT_GEAR_COUNT = 105, ITEM_DEFS = IT_GEAR_FIRST + IT_GEAR_COUNT
+};
+extern const ItemDef ITEMS[ITEM_DEFS];"""
+    s = s[:item_start] + item_defs + s[item_end:]
     s = once(s, "    int chief_dead;\n    int shop;\n    int peaceful; /* testes: sem inimigos */\n    int inv_tab, inv_cursor;",
              "    int chief_dead, dungeon_boss_dead;\n"
              "    int shop;\n"
