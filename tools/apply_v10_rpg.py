@@ -70,7 +70,7 @@ def game_header(s):
     s = once(s,
              "typedef enum { CAT_WEAPON, CAT_USE, CAT_MATERIAL, CAT_KEY } ItemCategory;\n"
              "enum { INV_TABS = 5, INV_COLS = 7, INV_ROWS = 3 };\n"
-             "typedef struct { const char *name,*desc; ItemCategory cat; int icon,ref; } ItemDef;\n"
+             "typedef struct { const char *name, *desc; ItemCategory cat; int icon, ref; } ItemDef;\n"
              "enum { IT_POTION = WEAPON_COUNT, IT_IRON, IT_LEATHER, IT_GEL, IT_HERB, IT_CRATE, IT_FRAGMENT, IT_HORSE, ITEM_DEFS };",
              "typedef enum { CAT_WEAPON, CAT_USE, CAT_MATERIAL, CAT_KEY, CAT_EQUIPMENT } ItemCategory;\n"
              "enum { INV_TABS = 6, INV_COLS = 8, INV_ROWS = 4, INV_PAGE_SIZE = INV_COLS * INV_ROWS, SHOP_ROWS = 10 };\n"
@@ -83,8 +83,11 @@ def game_header(s):
              "    IT_GEAR_FIRST, IT_GEAR_COUNT = 105, ITEM_DEFS = IT_GEAR_FIRST + IT_GEAR_COUNT\n"
              "};",
              "catálogo de 105 peças de equipamento")
-    s = once(s, "    int mounted, face_left, chief_dead, shop, peaceful, inv_tab, inv_cursor;",
-             "    int mounted, face_left, chief_dead, dungeon_boss_dead, shop, peaceful, inv_tab, inv_cursor, inv_page;\n"
+    s = once(s, "    int chief_dead;\n    int shop;\n    int peaceful; /* testes: sem inimigos */\n    int inv_tab, inv_cursor;",
+             "    int chief_dead, dungeon_boss_dead;\n"
+             "    int shop;\n"
+             "    int peaceful; /* testes: sem inimigos */\n"
+             "    int inv_tab, inv_cursor, inv_page;\n"
              "    int magic_cd;\n"
              "    GroundDrop drops[MAX_DROPS];",
              "estado de drops, dungeon e magia")
