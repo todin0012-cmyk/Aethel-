@@ -858,11 +858,7 @@ def render_source(s):
                saddle_helper+"static void horse_draw(const Scene *s, const WildHorse *h)\n{",
                "horse saddle drawing helper")
     s=once(s,
-        "    foe_sprite(spr, sx_of(s, h->x - r->w / 2), sy_of(s, h->y - r->h + 1),\n"
-        "               h->state == HORSE_FLEEING && (s->g->frame / 4) % 2 ? 0xffe6d8 : 0xffffff, 128);\n"
         "    if (h->state == HORSE_LASSOED) {",
-        "    foe_sprite(spr, sx_of(s, h->x - r->w / 2), sy_of(s, h->y - r->h + 1),\n"
-        "               h->state == HORSE_FLEEING && (s->g->frame / 4) % 2 ? 0xffe6d8 : 0xffffff, 128);\n"
         "    if (h->saddled) horse_saddle_draw(s, h->x, h->y);\n"
         "    if (h->state == HORSE_LASSOED) {",
         "saddle visible on owned horse")
