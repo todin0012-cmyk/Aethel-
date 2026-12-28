@@ -450,7 +450,7 @@ def map_source(s):
         'for cx, cy, rx, ry in ((82, 18, 7, 4), (170, 30, 8, 5), (118, 48, 4, 3), (48, 20, 3, 5),',
         "map water anchor")
     s = once(s, "road(136, 16, 156, 17)",
-                "road(136, 16, 156, 17)" + chr(10) + "    road(156, 17, 175, 12)",
+                "road(136, 16, 156, 17)" + chr(10) + "    road(156, 16, 175, 17)" + chr(10) + "    road(174, 12, 175, 17)",
                 "connect northeast pasture to the field trail")
     return s
 edit("tools/mapas.py", map_source)
