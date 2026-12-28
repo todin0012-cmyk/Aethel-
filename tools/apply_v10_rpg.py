@@ -675,9 +675,17 @@ def map_data_source(s):
     body = re.search(r"static const MapFoe WFOES\[\] = \{(.*?)\};", s, re.S).group(1)
     foe_count = len(re.findall(r"\{FOE_", body))
     s = re.sub(r"WFOES,\s*\d+};", f"WFOES, {foe_count}}};", s, count=1)
-    old_region = 'const MapRegion REGIONS[MAP_COUNT] = {{74, 48, 125, 95, "Vila de Brumavale", 1, 0}, {132, 48, 191, 95, "Bosque das Brumas", 0, 1}, {0, 46, 56, 95, "Pedralva", 1, 0}, {0, 0, 56, 38, "Colinas Cinzentas", 0, 1}};'
-    new_region = 'const MapRegion REGIONS[MAP_COUNT] = {{74, 48, 125, 95, "Vila de Brumavale", 1, 0}, {132, 48, 191, 95, "Bosque das Brumas", 0, 1}, {0, 46, 56, 95, "Pedralva", 1, 0}, {0, 0, 56, 38, "Colinas Cinzentas", 0, 1}, {166, 73, 191, 95, "Acampamento Goblin", 0, 1}, {6, 77, 29, 95, "Acampamento dos Saqueadores", 0, 1}, {30, 6, 48, 20, "Cripta dos Antigos", 0, 1}};'
-    s = once(s, old_region, new_region, "regiões de exploração")
+    new_region = """const MapRegion REGIONS[MAP_COUNT] = {
+        {74, 48, 125, 95, "Vila de Brumavale", 1, 0},
+        {132, 48, 191, 95, "Bosque das Brumas", 0, 1},
+        {0, 46, 56, 95, "Pedralva", 1, 0},
+        {0, 0, 56, 38, "Colinas Cinzentas", 0, 1},
+        {166, 73, 191, 95, "Acampamento Goblin", 0, 1},
+        {6, 77, 29, 95, "Acampamento dos Saqueadores", 0, 1},
+        {30, 6, 48, 20, "Cripta dos Antigos", 0, 1}
+    };"""
+    s, region_hits = re.subn(r"const MapRegion REGIONS\[MAP_COUNT\]\s*=\s*\{.*?\};", new_region, s, count=1, flags=re.S)
+    if region_hits != 1: raise SystemExit("REGIONS: definição não encontrada")
     return s
 edit("src/world/maps_data.c", map_data_source)
 
