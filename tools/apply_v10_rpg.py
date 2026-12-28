@@ -461,6 +461,7 @@ def shop_source(s):
     fn = r'''
 int shop_items(const Game *g, ShopItem *o)
 {
+    if (g->shop == 0) return 0;
     const Character *c = &g->slot[0].ch;
     int n = 0;
     switch (g->shop) {
@@ -1027,6 +1028,13 @@ def tests_source(s):
     s = s.replace("CHECK(c->stat[ST_INT] == CLASSES[CLASS_MAGE].base[ST_INT] + RACE_BONUS[RACE_ELF][ST_INT] + 6);",
                   "CHECK(c->stat[ST_INT] == CLASSES[CLASS_MAGE].base[ST_INT] + RACE_BONUS[RACE_ELF][ST_INT]);")
     s = s.replace("CHECK(c->skill_points == 2);", "CHECK(c->skill_points == 4);")
+    s = s.replace("lv.level == 3 && lv.xp == 5 && lv.skill_points == 2",
+                  "lv.level == 3 && lv.xp == 5 && lv.skill_points == 4")
+    s = s.replace("lv.stat[ST_INT] == ch[CLASS_MAGE].stat[ST_INT] + 6",
+                  "lv.stat[ST_INT] == ch[CLASS_MAGE].stat[ST_INT]")
+    s = s.replace("h->cls == CLASS_ROGUE", "h->cls == CLASS_WARRIOR")
+    s = s.replace("g.slot[0].body.speed == CLASSES[CLASS_ROGUE].speed",
+                  "fabsf(g.slot[0].body.speed - hero_move_speed(h)) < 0.01f")
     s = s.replace("CHECK(lv.level == 3 && lv.xp == 5 && lv.skill_points == 2);",
                   "CHECK(lv.level == 3 && lv.xp == 5 && lv.skill_points == 4);")
     s = s.replace("CHECK(lv.stat[ST_INT] == ch[CLASS_MAGE].stat[ST_INT] + 6);",
