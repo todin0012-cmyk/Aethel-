@@ -108,19 +108,23 @@ extern const ItemDef ITEMS[ITEM_DEFS];"""
 edit("include/aethel/game.h", game_header)
 
 def map_header(s):
-    map_enum = """typedef enum {
-    MAP_VILLAGE, MAP_FOREST, MAP_PEDRALVA, MAP_HILLS,
-    MAP_GOBLIN_CAMP, MAP_BANDIT_CAMP, MAP_DUNGEON, MAP_COUNT
-} MapId;"""
-    s, map_hits = re.subn(r"typedef enum\s*\{[^}]*\}\s*MapId;", map_enum, s, count=1, flags=re.S)
-    if map_hits != 1: raise SystemExit("MapId: enum de regiões não encontrado")
-    foe_enum = """typedef enum {
-    FOE_SLIME, FOE_WOLF, FOE_GOBLIN, FOE_SKELETON, FOE_CHIEF,
-    FOE_RAIDER, FOE_SHAMAN, FOE_GOLEM, FOE_WRAITH, FOE_DUNGEON_BOSS, FOE_TYPES
-} FoeType;"""
-    s, foe_hits = re.subn(r"typedef enum\s*\{[^}]*\}\s*FoeType;", foe_enum, s, count=1, flags=re.S)
-    if foe_hits != 1: raise SystemExit("FoeType: enum de inimigos não encontrado")
+    def append_before_count(source, enum_name, members):
+        pattern = rf"(typedef enum\s*\{{)([^}}]*)(\}}\s*{enum_name};)"
+        m = re.search(pattern, source, re.S)
+        if not m:
+            raise SystemExit(enum_name + ": enum não encontrado")
+        body = m.group(2)
+        missing = [member for member in members if not re.search(rf"\b{member}\b", body)]
+        if missing:
+            pos = re.search(rf"\b{enum_name.replace('Id','')}_COUNT\b|\b[A-Z_]+_TYPES\b|\b[A-Z_]+_COUNT\b", body)
+            if not pos:
+                raise SystemExit(enum_name + ": marcador COUNT/TYPES não encontrado")
+            body = body[:pos.start()] + ", " + ", ".join(missing) + body[pos.start():]
+        return source[:m.start(2)] + body + source[m.end(2):]
+    s = append_before_count(s, "MapId", ["MAP_GOBLIN_CAMP", "MAP_BANDIT_CAMP", "MAP_DUNGEON"])
+    s = append_before_count(s, "FoeType", ["FOE_RAIDER", "FOE_SHAMAN", "FOE_GOLEM", "FOE_WRAITH", "FOE_DUNGEON_BOSS"])
     return s
+
 edit("include/aethel/map.h", map_header)
 
 # ---------------------------------------------------------------------
@@ -563,6 +567,9 @@ static const FoeDef FOES[FOE_TYPES] = {
     {40, 15, 28, 12, MAT_IRON, 18, 42, 30, 44, 42},
     {48, 17, 35, 15, MAT_IRON, 18, 34, 60, 74, 48},
     {200, 26, 200, 100, MAT_IRON, 30, 40, 90, 104, 100},
+    {54, 16, 38, 14, MAT_LEATHER, 20, 42, 15, 44, 32},
+    {62, 18, 46, 18, MAT_LEATHER, 22, 46, 15, 59, 35},
+    {112, 23, 105, 48, MAT_IRON, 29, 26, 75, 89, 62},
     {58, 17, 48, 20, MAT_LEATHER, 20, 44, 30, 59, 46},
     {52, 20, 65, 26, MAT_GEL, 24, 30, 45, 74, 52},
     {145, 25, 120, 48, MAT_IRON, 26, 23, 75, 99, 72},
@@ -571,6 +578,7 @@ static const FoeDef FOES[FOE_TYPES] = {
 };
 const char *const FOE_NAMES[FOE_TYPES] = {
     "Gosma", "Lobo", "Goblin", "Esqueleto", "Chefe goblin",
+    "Javali", "Cervo", "Ogro",
     "Saqueador", "Xamã", "Golem", "Espectro", "Guardião da Cripta"
 };"""
     s = s[:foe_struct_start] + foe_defs + s[foe_names_end:]
@@ -680,6 +688,7 @@ def map_data_source(s):
         {132, 48, 191, 95, "Bosque das Brumas", 0, 1},
         {0, 46, 56, 95, "Pedralva", 1, 0},
         {0, 0, 56, 38, "Colinas Cinzentas", 0, 1},
+        {54, 39, 73, 95, "Grandes Campos", 0, 1},
         {166, 73, 191, 95, "Acampamento Goblin", 0, 1},
         {6, 77, 29, 95, "Acampamento dos Saqueadores", 0, 1},
         {30, 6, 48, 20, "Cripta dos Antigos", 0, 1}
