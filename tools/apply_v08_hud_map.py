@@ -438,6 +438,12 @@ def map_source(s):
                 "field[43][64] = \":\"\n    field[42][64] = \":\"", "field exit")
     s = once(s, '(60, 0, 191, 35, "Campos Verdes", 0, 0)',
                 '(60, 4, 191, 47, "Campos Verdes", 0, 0)', "map field region")
+    s = once(s, "for y in range(2, 45):", "for y in range(2, 49):", "north pasture fill")
+    s = once(s, "in_fields = 60 <= x < WW and 2 <= y < 45",
+                "in_fields = 60 <= x < WW and 4 <= y < 48", "pasture water bounds")
+    s = once(s, "(178, 31, 3, 2)):",
+                "(178, 31, 3, 2), (150, 36, 5, 3), (178, 8, 4, 2)):",
+                "additional pasture ponds")
     # The larger field is shifted south four tiles, with extra water pockets in its east pasture.
     s = once(s,
         'for cx, cy, rx, ry in ((82, 18, 7, 4), (170, 30, 8, 5), (118, 48, 4, 3), (48, 20, 3, 5),',
@@ -544,6 +550,20 @@ def hud_breed(s):
                   'h ? horse_breed_name(h->breed) : "Equilibre e acalme o cavalo"')
     return s
 edit("src/interface/hud.c", hud_breed)
+
+
+# Update logic tests for the sixth pause row and multiple horse breeds.
+test_path = root / "tests/test_logic.c"
+tests = test_path.read_text(encoding="utf-8")
+tests = tests.replace(
+    "press(BTN_DOWN); press(BTN_DOWN); press(BTN_DOWN); press(BTN_DOWN); press(BTN_CROSS);",
+    "press(BTN_DOWN); press(BTN_DOWN); press(BTN_DOWN); press(BTN_DOWN); press(BTN_DOWN); press(BTN_CROSS);"
+)
+tests = tests.replace(
+    "CHECK(g.horses[0].breed == HORSE_BREED_MANGALARGA_MARCHADOR);",
+    "CHECK(g.horses[0].breed < HORSE_BREED_COUNT);"
+)
+test_path.write_text(tests, encoding="utf-8", newline="\n")
 
 # Ensure the regenerated map's new region has correct bounds and the world build is visibly v0.8.
 readme = root / "README-WINDOWS.txt"
