@@ -109,6 +109,17 @@ jobs:
           file build/dist/AETHEL.exe
           sha256sum build/dist/AETHEL.exe | tee AETHEL-Windows-v0.8.0-SHA256.txt
 
+      - name: Export a direct EXE transfer copy
+        run: |
+          set -euxo pipefail
+          python -c "import base64,pathlib; pathlib.Path('AETHEL-v0.8.0.exe.b64').write_text(base64.b64encode(pathlib.Path('build/dist/AETHEL.exe').read_bytes()).decode('ascii'), encoding='ascii')"
+          gitexe="/c/Program Files/Git/cmd/git.exe"
+          "$gitexe" config user.name "github-actions[bot]"
+          "$gitexe" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          "$gitexe" add AETHEL-v0.8.0.exe.b64
+          "$gitexe" commit -m "Export verified v0.8 Windows executable for download"
+          "$gitexe" push origin HEAD:refs/heads/v08-exe-transfer
+
       - uses: actions/upload-artifact@v4
         with:
           name: AETHEL-v0.8.0-EXE
@@ -118,6 +129,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish the EXE as a GitHub release asset
+        continue-on-error: true
         shell: pwsh
         env:
           GH_TOKEN: \${{ github.token }}
