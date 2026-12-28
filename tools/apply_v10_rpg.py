@@ -102,13 +102,18 @@ extern const ItemDef ITEMS[ITEM_DEFS];"""
 edit("include/aethel/game.h", game_header)
 
 def map_header(s):
-    s = once(s, "typedef enum { MAP_VILLAGE, MAP_FOREST, MAP_PEDRALVA, MAP_HILLS, MAP_COUNT } MapId;",
-             "typedef enum { MAP_VILLAGE, MAP_FOREST, MAP_PEDRALVA, MAP_HILLS, MAP_GOBLIN_CAMP, MAP_BANDIT_CAMP, MAP_DUNGEON, MAP_COUNT } MapId;",
-             "regiões de acampamentos e dungeon")
-    s = once(s, "typedef enum { FOE_SLIME, FOE_WOLF, FOE_GOBLIN, FOE_SKELETON, FOE_CHIEF, FOE_TYPES } FoeType;",
-             "typedef enum { FOE_SLIME, FOE_WOLF, FOE_GOBLIN, FOE_SKELETON, FOE_CHIEF,\n"
-             "    FOE_RAIDER, FOE_SHAMAN, FOE_GOLEM, FOE_WRAITH, FOE_DUNGEON_BOSS, FOE_TYPES } FoeType;",
-             "novos monstros")
+    map_enum = """typedef enum {
+    MAP_VILLAGE, MAP_FOREST, MAP_PEDRALVA, MAP_HILLS,
+    MAP_GOBLIN_CAMP, MAP_BANDIT_CAMP, MAP_DUNGEON, MAP_COUNT
+} MapId;"""
+    s, map_hits = re.subn(r"typedef enum\s*\{[^}]*\}\s*MapId;", map_enum, s, count=1, flags=re.S)
+    if map_hits != 1: raise SystemExit("MapId: enum de regiões não encontrado")
+    foe_enum = """typedef enum {
+    FOE_SLIME, FOE_WOLF, FOE_GOBLIN, FOE_SKELETON, FOE_CHIEF,
+    FOE_RAIDER, FOE_SHAMAN, FOE_GOLEM, FOE_WRAITH, FOE_DUNGEON_BOSS, FOE_TYPES
+} FoeType;"""
+    s, foe_hits = re.subn(r"typedef enum\s*\{[^}]*\}\s*FoeType;", foe_enum, s, count=1, flags=re.S)
+    if foe_hits != 1: raise SystemExit("FoeType: enum de inimigos não encontrado")
     return s
 edit("include/aethel/map.h", map_header)
 
