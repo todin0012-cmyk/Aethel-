@@ -114,16 +114,7 @@ def input_source(s):
         "    SDL_CaptureMouse(SDL_FALSE);\n"
         "    open_controllers();",
         "input cursor initialization")
-    s = once(s,
-        "        if (ev.type == SDL_KEYDOWN && ev.key.keysym.scancode == SDL_SCANCODE_BACKSPACE)\n            key_backspace_event = 1;",
-        "        if (ev.type == SDL_WINDOWEVENT &&\n"
-        "            (ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED || ev.window.event == SDL_WINDOWEVENT_ENTER)) {\n"
-        "            SDL_ShowCursor(SDL_ENABLE);\n"
-        "            SDL_SetRelativeMouseMode(SDL_FALSE);\n"
-        "        }\n"
-        "        if (ev.type == SDL_KEYDOWN && ev.key.keysym.scancode == SDL_SCANCODE_BACKSPACE)\n"
-        "            key_backspace_event = 1;",
-        "restore cursor on focus")
+
     s = once(s,
         "    if (!initialized) input_init();\n    const Uint8 *keys = SDL_GetKeyboardState(NULL);",
         "    if (!initialized) input_init();\n"
