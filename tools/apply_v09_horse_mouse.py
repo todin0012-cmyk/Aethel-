@@ -510,8 +510,13 @@ def game_mouse(s):
     new = '''    switch (g->mode) {
     case GAME_WORLD:
         if (p->mouse_clicked) {
-            mouse_world_click(g, p);
-            *pressed &= (unsigned)~BTN_CROSS;
+            if (g->taming == 1 || g->taming == 3) {
+                /* Clique esquerdo é a ação de tempo certo nos dois minigames. */
+                *pressed |= BTN_CROSS;
+            } else {
+                mouse_world_click(g, p);
+                *pressed &= (unsigned)~BTN_CROSS;
+            }
             selected = 1;
         }
         break;
