@@ -410,7 +410,7 @@ test = """    CHECK(h->weapon == list[0]);
     inventory_update(&g, 0, BTN_RIGHT);
     CHECK(g.inv_cursor == 1);
     inventory_update(&g, BTN_L2, 0);
-    CHECK(g.inv_page == 0 && g.inv_cursor == 1);
+    CHECK(g.inv_page == 0 && g.inv_cursor == 0);
     g.inv_cursor = 0;
     inventory_update(&g, BTN_CROSS, 0);
     CHECK(h->gear[ITEMS[IT_GEAR_FIRST].gear_slot] == IT_GEAR_FIRST);
