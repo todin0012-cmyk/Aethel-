@@ -123,16 +123,20 @@ jobs:
           7z a AETHEL-Windows-v1.1-MAGIC.zip pacote/*
 
       - name: Export downloadable files to a separate transfer branch
+        shell: pwsh
         run: |
-          set -euxo pipefail
+          $ErrorActionPreference = "Stop"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin v11-magic-exe-transfer || true
+          git fetch origin v11-magic-exe-transfer
+          if ($LASTEXITCODE -ne 0) { $LASTEXITCODE = 0 }
           git checkout -B v11-magic-exe-transfer
-          cp build/dist/AETHEL.exe AETHEL-v1.1-MAGIC.exe
+          Copy-Item build/dist/AETHEL.exe AETHEL-v1.1-MAGIC.exe
           git add AETHEL-v1.1-MAGIC.exe AETHEL-Windows-v1.1-MAGIC.zip AETHEL-Windows-v1.1-MAGIC-SHA256.txt
           git commit -m "Export AETHEL v1.1 Magic Windows build"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git push --force origin HEAD:refs/heads/v11-magic-exe-transfer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - uses: actions/upload-artifact@v4
         with:
