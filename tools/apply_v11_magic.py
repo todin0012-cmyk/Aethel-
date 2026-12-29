@@ -42,7 +42,8 @@ s = once(s, "    int attack_timer, attack_cd, invul, regen, cast_timer;",
     int test_profile;
     MagicFx magic_fx[MAX_MAGIC_FX];""", "estado dos combos e perfil de teste")
 s = once(s, "void combat_magic(Game *g);",
-"""void combat_magic(Game *g); /* compatibilidade com o disparo simples */
+"""void game_enable_test_profile(Game *g);
+void combat_magic(Game *g); /* compatibilidade com o disparo simples */
 void combat_spell_input(Game *g, unsigned pressed);
 void combat_cast_spell(Game *g, int spell);""", "API de magias")
 write(p, s)
@@ -279,8 +280,19 @@ write(p, s)
 # ---------------------------------------------------------------------
 p = "src/engine/game.c"
 s = read(p)
-s = once(s, "    hero_create_base(&g->slot[0].ch);\n    g->hero_dirty = 1;",
-"""    Character *c = &g->slot[0].ch;
+s = once(s,
+"""    hero_create_base(&g->slot[0].ch);
+    g->hero_dirty = 1;
+}
+
+void game_toast""",
+"""    hero_create_base(&g->slot[0].ch);
+    g->hero_dirty = 1;
+}
+
+void game_enable_test_profile(Game *g)
+{
+    Character *c = &g->slot[0].ch;
     c->race = RACE_ELF;
     hero_create_base(c);
     c->cls = CLASS_MAGE;
@@ -292,8 +304,8 @@ s = once(s, "    hero_create_base(&g->slot[0].ch);\n    g->hero_dirty = 1;",
     c->xp = 0;
     c->skill_points = 999;
     for (int i = 0; i < ST_COUNT; ++i) c->stat[i] = 99;
-    c->weapon = 0;          /* mãos livres: magia não depende de arma */
-    c->owned = 1u;           /* só punhos; magias são lançadas sem cajado */
+    c->weapon = 0;
+    c->owned = 1u;
     c->coins = 999999999;
     c->potions = 999;
     c->horse = 0;
@@ -301,7 +313,8 @@ s = once(s, "    hero_create_base(&g->slot[0].ch);\n    g->hero_dirty = 1;",
     c->mp = hero_max_mp(c);
     g->test_profile = 1;
     g->has_hero = 1;
-    g->menu = 1;             /* Continue já selecionado na tela inicial */
+    g->menu = 1;
+    g->mode = GAME_TITLE;
     g->map = MAP_VILLAGE;
     for (int q = 0; q < QUEST_COUNT; ++q) {
         g->quests.state[q] = QS_DONE;
@@ -310,11 +323,21 @@ s = once(s, "    hero_create_base(&g->slot[0].ch);\n    g->hero_dirty = 1;",
     }
     combat_spawn(g);
     g->slot[0].body.speed = hero_move_speed(c);
-    g->hero_dirty = 1;""", "perfil de teste Mago Supremo")
+    g->hero_dirty = 1;
+}
+
+void game_toast""", "manter game_init normal para os testes de regressão")
 s = once(s, "    Slot *s = &g->slot[0];\n    if (p->pressed & BTN_START) {",
 """    Slot *s = &g->slot[0];
     combat_spell_input(g, p->pressed);
     if (p->pressed & BTN_START) {""", "entrada das combinações no mundo")
+write(p, s)
+
+p = "src/main_windows.c"
+s = read(p)
+s = once(s, "    game_init(&game);",
+           "    game_init(&game);\n    game_enable_test_profile(&game);",
+           "ativar o mago de teste somente no executável Windows")
 write(p, s)
 
 # ---------------------------------------------------------------------
@@ -344,6 +367,11 @@ s = once(s,
         p->mx = (key_down(keys, SDL_SCANCODE_D) != 0) - (key_down(keys, SDL_SCANCODE_A) != 0);
         p->my = (key_down(keys, SDL_SCANCODE_S) != 0) - (key_down(keys, SDL_SCANCODE_W) != 0);
     }""", "movimento WASD separado das setas")
+# Only arrow keys feed magic combos; WASD is movement without accidental spell input.
+for direction, scancode in [("UP", "UP"), ("DOWN", "DOWN"), ("LEFT", "LEFT"), ("RIGHT", "RIGHT")]:
+    old = f"if (key_down(keys, SDL_SCANCODE_{scancode}) || key_down(keys, SDL_SCANCODE_{ {'UP':'W','DOWN':'S','LEFT':'A','RIGHT':'D'}[direction] })) p->held |= BTN_{direction};"
+    new = f"if (key_down(keys, SDL_SCANCODE_{scancode})) p->held |= BTN_{direction};"
+    s = once(s, old, new, "separar setas e WASD " + direction)
 # If a controller is attached, keep its analog stick for movement; its D-pad still generates combos.
 s = s.replace("""        if (p->mx > -0.18f && p->mx < 0.18f)
             p->mx = ((p->held & BTN_RIGHT) != 0) - ((p->held & BTN_LEFT) != 0);
