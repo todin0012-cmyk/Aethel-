@@ -359,7 +359,7 @@ void render_inventory(const Game *g)
         } else {
             snprintf(line, sizeof line, "Quantidade: %d", qty);
             text_plain(198, detail_y, 1, UI_INK, line);
-            if (item == IT_POTION || item == IT_APPLE)
+            if (item == IT_POTION)
                 text_plain(198, detail_y + 15, 1, UI_MUTED, "E: usar");
             else
                 text_plain(198, detail_y + 15, 1, UI_MUTED, "Item de missão / recurso");
