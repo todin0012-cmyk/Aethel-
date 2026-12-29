@@ -31,7 +31,7 @@ typedef struct { int timer, value, hurt_hero; float x, y; } Pop;""",
 """typedef struct { int life, magic, damage; float x, y, vx, vy; } Shot;
 typedef struct {
     int active, spell, timer, duration, damage_done;
-    float x, y;
+    float x, y, origin_x, origin_y;
 } MagicFx;
 typedef struct { int timer, value, hurt_hero; float x, y; } Pop;""",
 "estrutura de efeitos mágicos")
@@ -100,7 +100,8 @@ static void magic_fx_spawn(Game *g, int spell, float x, float y, int duration)
         for (int i = 1; i < MAX_MAGIC_FX; ++i)
             if (g->magic_fx[i].timer < g->magic_fx[slot].timer) slot = i;
     }
-    g->magic_fx[slot] = (MagicFx){1, spell, duration, duration, 0, x, y};
+    g->magic_fx[slot] = (MagicFx){1, spell, duration, duration, 0, x, y,
+        g->slot[0].body.x, g->slot[0].body.y};
 }
 
 static void magic_damage_area(Game *g, float x, float y, float radius,
@@ -258,7 +259,6 @@ s = once(s, old_magic, new_magic, "substituição do disparo mágico simples")
 # Cooldown and combo timeout.
 s = once(s, "    if (g->attack_cd > 0) g->attack_cd--;",
 """    if (g->attack_cd > 0) g->attack_cd--;
-    if (g->magic_cd > 0) g->magic_cd--;
     if (g->magic_seq_timer > 0 && --g->magic_seq_timer == 0)
         g->magic_seq_len = 0;
     for (int i = 0; i < MAX_MAGIC_FX; ++i) {
@@ -439,6 +439,16 @@ static void magic_fx_draw(const Scene *s, const MagicFx *fx, unsigned frame)
     if (fade > 128) fade = 128;
     if (fade < 18) fade = 18;
 
+    static const uint32_t beam_colors[7] = {
+        0x86eaff, 0x66ddff, 0xa85cff, 0x4c9cff, 0xff873e, 0x9e64e8, 0x64cfff
+    };
+    if (fx->spell > 0) {
+        magic_ray(s, fx->origin_x, fx->origin_y - 17.0f, x, y,
+                  fx->spell >= 4 ? 7 : 4, beam_colors[fx->spell], fade);
+        magic_ring(s, fx->origin_x, fx->origin_y - 17.0f,
+                   10 + pulse / 4, beam_colors[fx->spell], fade / 2);
+    }
+
     switch (fx->spell) {
     case 0: /* brilho concentrado nas mãos */
         for (int i = 0; i < 8; ++i) {
@@ -548,7 +558,8 @@ static void magic_fx_draw(const Scene *s, const MagicFx *fx, unsigned frame)
 }
 
 '''
-if (s.count(anchor) != 1) throw new Error("render.c: marcador de render_view não encontrado");
+if s.count(anchor) != 1:
+    raise SystemExit("render.c: marcador de render_view não encontrado")
 s = s.replace(anchor, fx_draw + anchor, 1);
 s = once(s,
 """    for (int n = 0; n < NPC_COUNT; n++) {
