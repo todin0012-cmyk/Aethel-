@@ -174,8 +174,6 @@ void inventory_update(Game *g, unsigned pressed, unsigned nav)
                 inventory_equip(g, item);
             else if (item == IT_POTION)
                 combat_potion(g);
-            else if (item == IT_APPLE)
-                horse_feed(g);
         }
         /* Usar/equipar pode retirar o item da lista: corrige página e cursor. */
         total = inventory_list(g, g->inv_tab, list);
