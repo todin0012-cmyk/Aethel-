@@ -368,10 +368,14 @@ s = once(s,
         p->my = (key_down(keys, SDL_SCANCODE_S) != 0) - (key_down(keys, SDL_SCANCODE_W) != 0);
     }""", "movimento WASD separado das setas")
 # Only arrow keys feed magic combos; WASD is movement without accidental spell input.
-for direction, scancode in [("UP", "UP"), ("DOWN", "DOWN"), ("LEFT", "LEFT"), ("RIGHT", "RIGHT")]:
-    old = f"if (key_down(keys, SDL_SCANCODE_{scancode}) || key_down(keys, SDL_SCANCODE_{ {'UP':'W','DOWN':'S','LEFT':'A','RIGHT':'D'}[direction] })) p->held |= BTN_{direction};"
-    new = f"if (key_down(keys, SDL_SCANCODE_{scancode})) p->held |= BTN_{direction};"
-    s = once(s, old, new, "separar setas e WASD " + direction)
+s = once(s, "if (key_down(keys, SDL_SCANCODE_UP) || key_down(keys, SDL_SCANCODE_W)) p->held |= BTN_UP;",
+           "if (key_down(keys, SDL_SCANCODE_UP)) p->held |= BTN_UP;", "separar seta cima e W")
+s = once(s, "if (key_down(keys, SDL_SCANCODE_DOWN) || key_down(keys, SDL_SCANCODE_S)) p->held |= BTN_DOWN;",
+           "if (key_down(keys, SDL_SCANCODE_DOWN)) p->held |= BTN_DOWN;", "separar seta baixo e S")
+s = once(s, "if (key_down(keys, SDL_SCANCODE_LEFT) || key_down(keys, SDL_SCANCODE_A)) p->held |= BTN_LEFT;",
+           "if (key_down(keys, SDL_SCANCODE_LEFT)) p->held |= BTN_LEFT;", "separar seta esquerda e A")
+s = once(s, "if (key_down(keys, SDL_SCANCODE_RIGHT) || key_down(keys, SDL_SCANCODE_D)) p->held |= BTN_RIGHT;",
+           "if (key_down(keys, SDL_SCANCODE_RIGHT)) p->held |= BTN_RIGHT;", "separar seta direita e D")
 # If a controller is attached, keep its analog stick for movement; its D-pad still generates combos.
 s = s.replace("""        if (p->mx > -0.18f && p->mx < 0.18f)
             p->mx = ((p->held & BTN_RIGHT) != 0) - ((p->held & BTN_LEFT) != 0);
