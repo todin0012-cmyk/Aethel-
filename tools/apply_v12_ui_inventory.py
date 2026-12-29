@@ -103,21 +103,9 @@ s = once(s, "    int y = gfx_screen_h() - h - 18;",
 s = once(s, "text_plain(x + 13, y + 9, 1, 0x8d3d9d, \"GRIMÓRIO — COMBOS DE MÃO\");",
              "text_plain(x + 13, y + 9, 1, 0x8d3d9d, \"GRIMÓRIO — COMBOS DE MÃO (F1 fecha)\");",
              "instrução para fechar grimório")
-s = once(s,
-"""    hud_status(g);
-    hud_tracker(g);
-    if (g->mode == GAME_WORLD)
-        hud_prompt(g);
-    hud_toast(g);
-    if (g->mode == GAME_WORLD) hud_magic_guide(g);""",
-"""    if (g->mode == GAME_WORLD && g->magic_guide_visible)
-        hud_magic_guide(g);
-    hud_status(g);
-    hud_tracker(g);
-    if (g->mode == GAME_WORLD)
-        hud_prompt(g);
-    hud_toast(g);""",
-"ordem sem sobreposição da HUD")
+s = once(s, "    if (g->mode == GAME_WORLD) hud_magic_guide(g);",
+             "    if (g->mode == GAME_WORLD && g->magic_guide_visible) hud_magic_guide(g);",
+             "grimório opcional por F1")
 write(p, s)
 
 # ---------------------------------------------------------------------
