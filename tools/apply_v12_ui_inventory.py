@@ -378,12 +378,7 @@ void render_inventory(const Game *g)
 }
 '''
 s = s[:a] + inv + s[b:]
-s = once(s,
-"""    snprintf(line, sizeof line, "Página %d/%d   Itens %d   Q/E abas   U/O páginas",
-             g->inv_page + 1, pages, n);""",
-"""    snprintf(line, sizeof line, "Página %d/%d   Itens %d",
-             g->inv_page + 1, pages, n);""",
-"texto antigo de paginação não deve reaparecer")
+
 write(p, s)
 
 # ---------------------------------------------------------------------
